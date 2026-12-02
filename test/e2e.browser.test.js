@@ -139,11 +139,11 @@ test('4 players: all four join, seats show teams A and B, and only one seat is o
 
   for (const p of pages) await p.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
 
-  const seats = pages[0].locator('ol.seats li')
+  const seats = pages[0].locator('ol.seat-grid li')
   assert.equal(await seats.count(), 4)
-  const teams = await seats.evaluateAll(lis => lis.map(li => li.textContent.match(/· ([AB]) ·/)?.[1]))
+  const teams = await seats.evaluateAll(lis => lis.map(li => li.textContent.match(/Equipe ([AB])/)?.[1]))
   assert.deepEqual(teams, ['A', 'B', 'A', 'B'])
-  assert.equal(await pages[0].locator('ol.seats li[aria-current="step"]').count(), 1)
+  assert.equal(await pages[0].locator('ol.seat-grid li[aria-current="step"]').count(), 1)
 
   for (const p of pages) assert.deepEqual(p.problems, [], `page: ${p.problems.join(' | ')}`)
 })

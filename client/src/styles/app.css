@@ -29,27 +29,38 @@
   .error { @apply min-h-5 text-sm text-rose-700; }
 
   /* The table and hand are felt-covered surfaces that the cards sit on */
-  .table-area,
   .hand-area {
     @apply flex min-h-40 flex-wrap items-center justify-center gap-1 rounded-2xl bg-emerald-800 p-4 shadow-inner;
     background-image: url('/images/background.jpg');
   }
 
+  /* Deck column on the left, fixed width, so table cards never run into it */
+  .table-area {
+    @apply grid min-h-40 grid-cols-[auto_1fr] items-center gap-4 rounded-2xl bg-emerald-800 p-4 shadow-inner;
+    background-image: url('/images/background.jpg');
+  }
+  .table-cards { @apply flex min-w-0 flex-wrap items-center justify-center gap-1; }
+  .deck-column { @apply flex w-28 flex-col items-center gap-2; }
+
   .seats { @apply m-0 flex list-none flex-wrap gap-2 p-0; }
   .seats li { @apply flex flex-wrap items-center gap-1 rounded-full border border-stone-300 bg-white px-3 py-1 text-sm; }
+  /* Seat info cards: one per player, a row of two on small screens and four on wide ones */
+  .seat-grid { @apply m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-4; }
+  .seat-grid li { @apply flex flex-col gap-1 rounded-xl border border-stone-300 bg-white p-3 text-sm; }
+  .seat-grid li[aria-current="step"] { @apply border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500; }
+  .seat-grid li.offline { @apply opacity-50; }
+  .seat-grid .seat-name { @apply font-semibold; }
+  .seat-grid .seat-team { @apply text-xs font-medium uppercase tracking-wide text-stone-500; }
+
   .seats li[aria-current="step"] { @apply border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500; }
   .seats li.offline { @apply opacity-50; }
 
   .badge { @apply inline-flex items-center gap-1 pl-1; }
 
   /* Face-down card, used by the deck pile. Each layer is nudged so the stack reads as a pile */
-  .card.back {
-    background-image: url('/images/card_back.png');
-    background-size: cover;
-    background-position: center;
-  }
+  .card.back { background-image: url('/images/card_back.png'); background-size: cover; background-position: center; }
   .pile {
-    @apply relative shrink-0;
+    @apply relative shrink-0 border border-stone-300 rounded-xl;
     width: calc(var(--card_width) * var(--card_scale));
     height: calc(var(--card_height) * var(--card_scale));
   }
@@ -64,14 +75,15 @@
   .sum.ok { @apply text-emerald-600; }
   .sum.bad { @apply text-rose-600; }
 
-  dialog {
-    /* Tailwind preflight zeroes margins; a modal dialog needs margin:auto to sit in the centre */
-    @apply m-auto w-[90%] max-w-md rounded-2xl bg-white p-6 text-stone-900 shadow-xl;
-  }
+  /* Tailwind preflight zeroes margins; a modal dialog needs margin:auto to sit in the centre */
+  dialog { @apply m-auto w-[90%] max-w-2xl rounded-2xl bg-white p-6 text-stone-900 shadow-xl; }
   dialog::backdrop { @apply bg-black/60; }
 
-  .dialog th,
-  .dialog td { @apply even:bg-stone-200; }
+  dialog table { @apply w-full table-fixed }
+  dialog th:first-child, dialog td:first-child { @apply w-28 }
+  dialog th:last-child, dialog td:last-child { @apply w-16 }
+  /* dialog th:not(:first-child):not(:last-child), dialog td:not(:first-child):not(:last-child) { @apply w-18 } */
+  dialog th, dialog td { @apply even:bg-stone-100; }
 
   /* Card faces. Selectable cards are buttons, so they lose the button look here. */
   .card {
@@ -85,9 +97,7 @@
     @apply cursor-pointer border-0 bg-transparent p-0 transition hover:-translate-y-1 focus-visible:outline-2
     focus-visible:outline-offset-2 focus-visible:outline-amber-300;
   }
-  .card.selected {
-    @apply ring-4 ring-amber-400;
-  }
+  .card.selected { @apply ring-4 ring-amber-400; }
   .card:not(button) { @apply cursor-default; }
 }
 

@@ -64,7 +64,7 @@
         Trocar parceiros (vale só se todos marcarem)
       </label>
     {/if}
-    <div class="flex flex-wrap gap-2">
+    <div class="flex flex-wrap gap-2 mt-3 justify-center">
       <button type="button" class="btn btn-primary" onclick={replay}>Jogar novamente</button>
       <button type="button" class="btn" onclick={home}>Voltar ao início</button>
     </div>

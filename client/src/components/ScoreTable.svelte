@@ -28,7 +28,7 @@
           <th scope="col" class="py-1 text-center font-medium">{col.label}</th>
         {/each}
         {#if showRound}<th scope="col" class="py-1 text-center font-medium">Rodada</th>{/if}
-        <th scope="col" class="py-1 text-center font-medium">Total</th>
+        <th scope="col" class="py-1 text-right font-medium">Total</th>
       </tr>
     </thead>
     <tbody>
@@ -40,7 +40,7 @@
             <td class="py-1 text-center font-mono">{r[col.key]}</td>
           {/each}
           {#if showRound}<td class="py-1 text-center font-mono font-semibold">{r.points}</td>{/if}
-          <td class="py-1 text-center font-mono font-semibold">{r.total}</td>
+          <td class="py-1 text-right font-mono font-semibold">{r.total}</td>
         </tr>
       {/each}
     </tbody>
@@ -52,7 +52,7 @@
             <td></td>
             {#each columns as col (col.key)}<td></td>{/each}
             {#if showRound}<td class="py-1 text-center font-mono font-semibold">{teamRound[t]}</td>{/if}
-            <td class="py-1 text-center font-mono font-semibold">{teamTotal[t]}</td>
+            <td class="py-1 text-right font-mono font-semibold">{teamTotal[t]}</td>
           </tr>
         {/each}
       </tfoot>

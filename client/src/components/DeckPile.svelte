@@ -1,11 +1,11 @@
 <script>
-  // Visual only: the stack shows how many cards are left. Screen readers get the count from the text.
+  // Visual only: the stack shows how many cards are left. The count is written out next to it.
   let { count } = $props()
 
   const layers = $derived(Math.min(count, 4))
 </script>
 
-<div class="flex items-center gap-4 self-center">
+<div class="deck-column">
   <div class="pile" aria-hidden="true">
     {#each Array(layers) as _, i (i)}
       <span class="card back"></span>

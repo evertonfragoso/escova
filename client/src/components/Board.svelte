@@ -56,35 +56,47 @@
   <p class="muted">Meta: {TARGET_SCORE}</p>
 </header>
 
-<ol class="seats" aria-label="Jogadores">
+<ol class="seat-grid" aria-label="Jogadores">
   {#each round.players as p (p.id)}
     {@const info = view.players.find(x => x.id === p.id)}
     <li aria-current={p.id === round.currentPlayerId ? 'step' : undefined} class:offline={!info.connected}>
-      <span class="font-medium">{p.id === view.you ? 'Você' : p.name}</span>
-      <span class="muted">· {p.team} · {p.handSize} na mão · {p.capturedCount} capturadas</span>
-      {#if !info.connected}<span class="muted">(desconectado)</span>{/if}
+      <p class="seat-name">
+        {p.name}{p.id === view.you ? ' (Você)' : ''}
+        {#if !info.connected}<span class="muted">(desconectado)</span>{/if}
+      </p>
+      <p class="seat-team">Equipe {p.team}</p>
+      <p>Cartas na mão: {p.handSize}</p>
+      <p>Cartas capturadas: {p.capturedCount}</p>
       {#if p.escovas}
-        <span class="badge" title="Escovas"><img src="/images/escova.png" alt="Escovas" /> {p.escovas}</span>
+        <p title="{p.escovas} Escovas">
+          {#each Array(p.escovas) as _}
+            <span class="badge"><img src="/images/escova.png" alt="Escova" /></span>
+          {/each}
+        </p>
       {/if}
       {#if p.hasSeteBelo}
-        <span class="badge" title="Sete belo (7 de ouros)"><img src="/images/7belo.png" alt="Sete belo (7 de ouros)" /></span>
+        <p class="badge" title="Sete belo (7 de ouros)"><img src="/images/7belo.png" alt="Sete belo (7 de ouros)" /></p>
       {/if}
     </li>
   {/each}
 </ol>
 
 <section class="panel flex flex-col gap-3" aria-labelledby="table-title">
-  <h2 id="table-title">Mesa</h2>
-  <p class="muted">Monte: {round.deckSize} cartas</p>
+  <h2 id="table-title">
+    Mesa
+    <span class="muted pl-3">Monte: {round.deckSize} cartas</span>
+  </h2>
   <div class="table-area">
     <DeckPile count={round.deckSize} />
-    {#if round.table.length}
-      {#each round.table as c (c.id)}
-        <CardView card={c} selectable={myTurn} selected={selectedTable.has(c.id)} onselect={toggleTable} />
-      {/each}
-    {:else}
-      <p class="text-white/80">Mesa vazia</p>
-    {/if}
+    <div class="table-cards">
+      {#if round.table.length}
+        {#each round.table as c (c.id)}
+          <CardView card={c} selectable={myTurn} selected={selectedTable.has(c.id)} onselect={toggleTable} />
+        {/each}
+      {:else}
+        <p class="text-white/80">Mesa vazia</p>
+      {/if}
+    </div>
   </div>
 </section>
 
@@ -116,7 +128,7 @@
   <h2 id="captured-title">Cartas capturadas</h2>
   {#each round.players as p (p.id)}
     <details>
-      <summary class="cursor-pointer">{p.id === view.you ? 'Você' : p.name} ({p.captured.length})</summary>
+      <summary class="cursor-pointer">{p.name}{p.id === view.you ? ' (Você)' : ''} ({p.captured.length})</summary>
       <div class="flex flex-wrap pt-2">
         {#each p.captured as c (c.id)}
           <CardView card={c} />
