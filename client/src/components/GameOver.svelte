@@ -2,7 +2,7 @@
   import { EVENTS } from '../../../shared/events.js'
   import { TEAMS, TARGET_SCORE } from '../../../shared/constants.js'
   import { request, leaveRoom } from '../lib/connection.js'
-  import PointsTable from './PointsTable.svelte'
+  import ScoreTable from './ScoreTable.svelte'
 
   let { view } = $props()
 
@@ -14,13 +14,14 @@
   const myVote = $derived(view.rematch.votes[view.you])
   const waitingFor = $derived(view.players.filter(p => !(p.id in view.rematch.votes)).map(p => p.name))
 
-  // Individual points across the whole game, from the per-player part of each round
-  const totals = $derived(view.players.map(p => ({
-    id: p.id,
-    name: p.name,
-    team: p.team,
-    points: view.history.reduce((n, round) => n + (round.players.find(x => x.id === p.id)?.points ?? 0), 0)
-  })))
+  // Each player's categories summed across every round of the game
+  const CATEGORIES = ['escovas', 'seteBelo', 'primeira', 'diamonds', 'cards']
+  const totals = $derived(view.players.map(p => {
+    const perRound = view.history.map(round => round.players.find(x => x.id === p.id))
+    const row = { id: p.id, name: p.name, team: p.team, total: perRound.reduce((n, r) => n + r.points, 0) }
+    for (const key of CATEGORIES) row[key] = perRound.reduce((n, r) => n + r[key], 0)
+    return row
+  }))
 
   // The player must choose: Escape does not dismiss this dialog
   $effect(() => {
@@ -45,7 +46,7 @@
 
   <p>Placar final (meta {TARGET_SCORE}): {TEAMS.map(t => `${t} ${view.scores[t]}`).join(' · ')}</p>
 
-  <PointsTable caption="Pontos individuais (escovas e sete belo)" rows={totals} teamPoints={view.scores} />
+  <ScoreTable caption="Pontuação individual do jogo" rows={totals} teamTotal={view.scores} />
 
   <div>
     <h3 class="mb-1">Rodadas</h3>

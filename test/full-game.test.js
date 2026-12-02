@@ -94,6 +94,19 @@ function assertRulesHold (count, { game, players, rounds }) {
   const last = rounds.at(-1).summary
   assert.equal(last.winner, game.winner)
 
+  // Every team point is credited to exactly one player: each team's players add up to the team's points
+  rounds.forEach((round, r) => {
+    for (const t of TEAMS) {
+      const credited = round.summary.players.filter(p => p.team === t).reduce((n, p) => n + p.points, 0)
+      assert.equal(credited, round.summary.points[t], `round ${r + 1} team ${t} credit mismatch`)
+    }
+  })
+  // Cumulative player totals match the sum of their round points
+  for (const p of game.history.at(-1).players) {
+    const sum = game.history.reduce((n, h) => n + h.players.find(x => x.id === p.id).points, 0)
+    assert.equal(p.total, sum, `player ${p.id} total mismatch`)
+  }
+
   // Scores equal the sum of round points
   for (const t of TEAMS) {
     const total = rounds.reduce((n, r) => n + r.summary.points[t], 0)

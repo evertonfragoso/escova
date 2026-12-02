@@ -46,3 +46,34 @@ export function scoreRound (results) {
 
   return { points, breakdown }
 }
+
+// Credits each team point to one player, so the players of a team add up to the team total.
+// Escovas go to the player who scored them. Each team category goes to the member who earned it:
+// most cards, most diamonds, the best seven (primeira), and the 7 of diamonds holder.
+// Ties go to the first player in seat order.
+export function attributeRound (players, breakdown) {
+  const credit = Object.fromEntries(players.map(p => [p.id, {
+    cards: 0, diamonds: 0, seteBelo: 0, primeira: 0, escovas: p.escovas
+  }]))
+
+  const best = (team, valueOf) => players
+    .filter(p => p.team === team)
+    .reduce((top, p) => (valueOf(p) > valueOf(top) ? p : top))
+
+  if (breakdown.cards) {
+    credit[best(breakdown.cards, p => p.captured.length).id].cards = 1
+  }
+  if (breakdown.diamonds) {
+    credit[best(breakdown.diamonds, p => p.captured.filter(c => c.suit === SUIT.DIAMONDS).length).id].diamonds = 1
+  }
+  if (breakdown.seteBelo) {
+    const holder = players.find(p => p.captured.some(c => c.isSeteBelo()))
+    credit[holder.id].seteBelo = 1
+  }
+  if (breakdown.primeira) {
+    const topSeven = p => Math.max(0, ...p.captured.map(c => PRIMEIRA_VALUE[c.rank]))
+    credit[best(breakdown.primeira, topSeven).id].primeira = 1
+  }
+
+  return credit
+}

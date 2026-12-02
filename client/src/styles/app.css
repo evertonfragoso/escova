@@ -9,20 +9,18 @@
 }
 
 @layer base {
-  body {
-    @apply bg-stone-100 font-sans text-stone-900 antialiased;
-  }
+  body { @apply bg-stone-100 font-sans text-stone-900 antialiased; }
   h2 { @apply text-xl font-bold; }
   h3 { @apply text-base font-semibold; }
 }
 
 @layer components {
-  .panel {
-    @apply rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200;
-  }
+  .panel { @apply rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200; }
 
   .btn {
-    @apply inline-flex items-center justify-center rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold uppercase tracking-wide text-white transition hover:bg-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold uppercase
+    tracking-wide text-white transition hover:bg-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2
+    focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-primary { @apply bg-emerald-700 hover:bg-emerald-600; }
   .btn-danger { @apply bg-rose-700 hover:bg-rose-600; }
@@ -37,15 +35,9 @@
     background-image: url('/images/background.jpg');
   }
 
-  .seats {
-    @apply m-0 flex list-none flex-wrap gap-2 p-0;
-  }
-  .seats li {
-    @apply flex flex-wrap items-center gap-1 rounded-full border border-stone-300 bg-white px-3 py-1 text-sm;
-  }
-  .seats li[aria-current="step"] {
-    @apply border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500;
-  }
+  .seats { @apply m-0 flex list-none flex-wrap gap-2 p-0; }
+  .seats li { @apply flex flex-wrap items-center gap-1 rounded-full border border-stone-300 bg-white px-3 py-1 text-sm; }
+  .seats li[aria-current="step"] { @apply border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500; }
   .seats li.offline { @apply opacity-50; }
 
   .badge { @apply inline-flex items-center gap-1 pl-1; }
@@ -56,11 +48,16 @@
     background-size: cover;
     background-position: center;
   }
-  .pile { @apply relative shrink-0; width: calc(var(--card_width) * var(--card_scale)); height: calc(var(--card_height) * var(--card_scale)); }
+  .pile {
+    @apply relative shrink-0;
+    width: calc(var(--card_width) * var(--card_scale));
+    height: calc(var(--card_height) * var(--card_scale));
+  }
   .pile > .card { @apply absolute inset-0; }
   .pile > .card:nth-child(2) { transform: translate(2px, -2px); }
   .pile > .card:nth-child(3) { transform: translate(4px, -4px); }
   .pile > .card:nth-child(4) { transform: translate(6px, -6px); }
+
   .badge > img { height: var(--badge_height); }
 
   .sum { @apply font-mono text-2xl font-bold text-stone-500; }
@@ -71,9 +68,10 @@
     /* Tailwind preflight zeroes margins; a modal dialog needs margin:auto to sit in the centre */
     @apply m-auto w-[90%] max-w-md rounded-2xl bg-white p-6 text-stone-900 shadow-xl;
   }
-  dialog::backdrop {
-    @apply bg-black/60;
-  }
+  dialog::backdrop { @apply bg-black/60; }
+
+  .dialog th,
+  .dialog td { @apply even:bg-stone-200; }
 
   /* Card faces. Selectable cards are buttons, so they lose the button look here. */
   .card {
@@ -84,7 +82,8 @@
     background-size: calc(var(--card_width) * 13 * var(--card_scale)) calc(var(--card_height) * 4 * var(--card_scale));
   }
   button.card {
-    @apply cursor-pointer border-0 bg-transparent p-0 transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300;
+    @apply cursor-pointer border-0 bg-transparent p-0 transition hover:-translate-y-1 focus-visible:outline-2
+    focus-visible:outline-offset-2 focus-visible:outline-amber-300;
   }
   .card.selected {
     @apply ring-4 ring-amber-400;

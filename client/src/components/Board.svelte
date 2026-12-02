@@ -69,27 +69,15 @@
       {#if p.hasSeteBelo}
         <span class="badge" title="Sete belo (7 de ouros)"><img src="/images/7belo.png" alt="Sete belo (7 de ouros)" /></span>
       {/if}
-
-      {#if p.captured.length}
-        <details class="basis-full">
-          <summary class="cursor-pointer text-sm text-stone-600">Capturadas ({p.captured.length})</summary>
-          <div class="flex flex-wrap pt-2">
-            {#each p.captured as c (c.id)}
-              <CardView card={c} />
-            {/each}
-          </div>
-        </details>
-      {/if}
     </li>
   {/each}
 </ol>
 
 <section class="panel flex flex-col gap-3" aria-labelledby="table-title">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <h2 id="table-title">Mesa</h2>
-    <DeckPile count={round.deckSize} />
-  </div>
+  <h2 id="table-title">Mesa</h2>
+  <p class="muted">Monte: {round.deckSize} cartas</p>
   <div class="table-area">
+    <DeckPile count={round.deckSize} />
     {#if round.table.length}
       {#each round.table as c (c.id)}
         <CardView card={c} selectable={myTurn} selected={selectedTable.has(c.id)} onselect={toggleTable} />
@@ -122,6 +110,22 @@
       Aguardando {onTurn?.name ?? ''}
     {/if}
   </p>
+</section>
+
+<section class="panel flex flex-col gap-3" aria-labelledby="captured-title">
+  <h2 id="captured-title">Cartas capturadas</h2>
+  {#each round.players as p (p.id)}
+    <details>
+      <summary class="cursor-pointer">{p.id === view.you ? 'Você' : p.name} ({p.captured.length})</summary>
+      <div class="flex flex-wrap pt-2">
+        {#each p.captured as c (c.id)}
+          <CardView card={c} />
+        {:else}
+          <p class="muted">Nenhuma carta capturada</p>
+        {/each}
+      </div>
+    </details>
+  {/each}
 </section>
 
 <p class="error" role="alert">{error}</p>

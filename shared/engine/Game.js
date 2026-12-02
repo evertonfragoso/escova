@@ -1,6 +1,6 @@
 import Deck from './Deck.js'
 import Round from './Round.js'
-import { scoreRound } from './scoring.js'
+import { scoreRound, attributeRound } from './scoring.js'
 import { TARGET_SCORE, TEAMS, PLAYER_COUNTS } from '../constants.js'
 
 export default class Game {
@@ -55,17 +55,20 @@ export default class Game {
 
     this.winner = this._checkWinner()
 
-    // Player points are a breakdown of team points: a player's own escovas, plus the
-    // sete belo point when that player holds the 7 of diamonds. The rest of the team
-    // points (cards, diamonds, primeira) belong to the team.
+    // Player points are a breakdown of team points (see attributeRound)
+    const credit = attributeRound(this.players, breakdown)
     const players = this.players.map(p => {
-      const seteBelo = p.captured.some(c => c.isSeteBelo()) ? 1 : 0
+      const c = credit[p.id]
+      const roundPoints = c.escovas + c.cards + c.diamonds + c.seteBelo + c.primeira
+      const previous = this.history.reduce((n, round) => n + (round.players.find(x => x.id === p.id)?.points ?? 0), 0)
       return {
         id: p.id,
         name: p.name,
         team: p.team,
-        points: p.escovas + seteBelo,
-        cardsCaptured: p.captured.length
+        ...c,
+        cardsCaptured: p.captured.length,
+        points: roundPoints,
+        total: previous + roundPoints
       }
     })
 
