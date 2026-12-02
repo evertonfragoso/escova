@@ -55,7 +55,21 @@ export default class Game {
 
     this.winner = this._checkWinner()
 
-    const summary = { points, breakdown, scores: { ...this.scores }, winner: this.winner }
+    // Player points are a breakdown of team points: a player's own escovas, plus the
+    // sete belo point when that player holds the 7 of diamonds. The rest of the team
+    // points (cards, diamonds, primeira) belong to the team.
+    const players = this.players.map(p => {
+      const seteBelo = p.captured.some(c => c.isSeteBelo()) ? 1 : 0
+      return {
+        id: p.id,
+        name: p.name,
+        team: p.team,
+        points: p.escovas + seteBelo,
+        cardsCaptured: p.captured.length
+      }
+    })
+
+    const summary = { points, breakdown, players, scores: { ...this.scores }, winner: this.winner }
     this.history.push(summary)
     return summary
   }

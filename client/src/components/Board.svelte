@@ -1,5 +1,6 @@
 <script>
   import CardView from './CardView.svelte'
+  import DeckPile from './DeckPile.svelte'
   import { EVENTS } from '../../../shared/events.js'
   import { TEAMS, TARGET_SCORE, TAKE_SUM } from '../../../shared/constants.js'
   import { request } from '../lib/connection.js'
@@ -68,14 +69,26 @@
       {#if p.hasSeteBelo}
         <span class="badge" title="Sete belo (7 de ouros)"><img src="/images/7belo.png" alt="Sete belo (7 de ouros)" /></span>
       {/if}
+
+      {#if p.captured.length}
+        <details class="basis-full">
+          <summary class="cursor-pointer text-sm text-stone-600">Capturadas ({p.captured.length})</summary>
+          <div class="flex flex-wrap pt-2">
+            {#each p.captured as c (c.id)}
+              <CardView card={c} />
+            {/each}
+          </div>
+        </details>
+      {/if}
     </li>
   {/each}
 </ol>
 
-<p class="muted">Monte: {round.deckSize} cartas</p>
-
 <section class="panel flex flex-col gap-3" aria-labelledby="table-title">
-  <h2 id="table-title">Mesa</h2>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 id="table-title">Mesa</h2>
+    <DeckPile count={round.deckSize} />
+  </div>
   <div class="table-area">
     {#if round.table.length}
       {#each round.table as c (c.id)}

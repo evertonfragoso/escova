@@ -34,6 +34,8 @@ export default class Player {
       team: this.team,
       handSize: this.hand.length,
       capturedCount: this.captured.length,
+      // Captured piles are face-up in escopa, so every seat can see them for review
+      captured: this.captured.map(c => c.toJSON()),
       escovas: this.escovas,
       // Public: once captured, the 7 of diamonds is shown as a badge
       hasSeteBelo: this.captured.some(c => c.isSeteBelo())

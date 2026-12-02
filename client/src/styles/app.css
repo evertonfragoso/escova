@@ -49,6 +49,18 @@
   .seats li.offline { @apply opacity-50; }
 
   .badge { @apply inline-flex items-center gap-1 pl-1; }
+
+  /* Face-down card, used by the deck pile. Each layer is nudged so the stack reads as a pile */
+  .card.back {
+    background-image: url('/images/card_back.png');
+    background-size: cover;
+    background-position: center;
+  }
+  .pile { @apply relative shrink-0; width: calc(var(--card_width) * var(--card_scale)); height: calc(var(--card_height) * var(--card_scale)); }
+  .pile > .card { @apply absolute inset-0; }
+  .pile > .card:nth-child(2) { transform: translate(2px, -2px); }
+  .pile > .card:nth-child(3) { transform: translate(4px, -4px); }
+  .pile > .card:nth-child(4) { transform: translate(6px, -6px); }
   .badge > img { height: var(--badge_height); }
 
   .sum { @apply font-mono text-2xl font-bold text-stone-500; }

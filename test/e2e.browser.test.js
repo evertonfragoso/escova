@@ -71,7 +71,7 @@ test('2 players: join, play, reload and reconnect with no 404 or JS errors', { s
   await b.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
 
   // Card art comes from local files
-  const bg = await a.locator('.card').first().evaluate(el => getComputedStyle(el).backgroundImage)
+  const bg = await a.locator('.hand-area .card').first().evaluate(el => getComputedStyle(el).backgroundImage)
   assert.match(bg, /\/images\/cards_sheet\.png/)
 
   // Selecting a hand card counts toward the sum
@@ -97,6 +97,8 @@ test('2 players: a full round of discards ends with the round-over dialog', { sk
   await joinRoom(b, code, 'Bruno')
   await a.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
 
+  assert.ok(await a.locator('.pile .card.back').count() >= 1, 'deck pile is shown')
+
   // 36 plays end a round. Discards never capture, so the round ends with 0 points each
   let plays = 0
   while (plays < 40) {
@@ -119,6 +121,11 @@ test('2 players: a full round of discards ends with the round-over dialog', { sk
   assert.ok(Math.abs(box.x + box.width / 2 - view.width / 2) < 4, 'dialog is not horizontally centred')
   assert.ok(Math.abs(box.y + box.height / 2 - view.height / 2) < 4, 'dialog is not vertically centred')
   assert.equal(plays, 36, 'a round is 36 plays')
+
+  // 2-player round dialog lists the two players by name, with no team totals
+  const names = await page.locator('dialog[open] tbody th').allTextContents()
+  assert.deepEqual(names.sort(), ['Ana', 'Bruno'])
+  assert.equal(await page.locator('dialog[open] tfoot').count(), 0)
 
   assert.deepEqual(a.problems, [], `page A: ${a.problems.join(' | ')}`)
   assert.deepEqual(b.problems, [], `page B: ${b.problems.join(' | ')}`)
