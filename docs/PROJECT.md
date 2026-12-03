@@ -1,0 +1,176 @@
+# Escova: project handoff
+
+Read this first when starting a new chat. It says what the project is, what exists, how it is built and run, what was decided, and what comes next. The rules of the game are in [RULES.md](RULES.md). The reasons behind code decisions are in [DECISIONS.md](DECISIONS.md).
+
+## What it is
+
+Escova is the Brazilian card game escopa (escova is the name used in this code). It is played in the browser by 2 or 4 people, online, in rooms. The UI is in Portuguese. The code, comments and docs are in English.
+
+- Repository: `github.com/evertonfragoso/escova`
+- Working branch: `overhaul`. The original `master` is the old code, kept for reference only.
+- Owner: Everton Fragoso. He makes the rule decisions and reviews the changes before pushing.
+
+## Status
+
+The game is playable end to end: lobby, rounds, scoring, escovas, sete belo, game over, rematch, leave, reconnect, and the score breakdown.
+
+Built in this order (the committed plan):
+1. Turn system
+2. Round management
+3. Scoring
+4. End-game detection
+5. Team turn enforcement (fixed seat order, see RULES.md)
+6. Disconnect handling
+7. Client on the new protocol
+8. Svelte and Vite client, then Tailwind styling
+
+Verified: 99 unit and server tests, and 3 browser tests (Chromium). A full game was played by hand in the browser and worked.
+
+## Stack
+
+| Part | Choice |
+|---|---|
+| Runtime | Node.js 22 or newer, native ES modules (`"type": "module"`) |
+| Server | Express 5, Socket.IO 4 |
+| Validation | zod 4 (socket payloads) |
+| Client | Svelte 5 (runes), Vite 6 |
+| Styling | Tailwind CSS 4, through `@tailwindcss/vite` |
+| Tests | Node's built-in test runner, `socket.io-client` for socket tests, `playwright-core` for browser tests |
+
+No database. Rooms and games live in memory.
+
+## Layout
+
+```
+shared/          Used by the server and the browser. Browser-safe.
+  constants.js     Every game rule value and limit (single source of truth)
+  events.js        Socket event names (no imports)
+  protocol.js      zod schemas for socket payloads
+  engine/          Pure game logic, no I/O
+    Card.js          A card: rank, suit, value
+    Deck.js          40-card deck, shuffle, draw (injectable rng)
+    Player.js        A seat: hand, captured cards, escovas, public view
+    Round.js         One round: turns, plays, captures, dealing, round end
+    rules.js         Capture validation and escova detection
+    scoring.js       Round scoring by team, and attribution to players
+    Game.js          Rounds in a row, scores, winner, history
+
+server/          Socket server. Node only.
+  index.js         Express + Socket.IO, event handlers, serves client/dist
+  Room.js          One room: seats, tokens, sockets, game, rematch, leave
+  RoomManager.js   Creates, finds and removes rooms; cleanup timers
+  config.js        Server settings from environment variables
+
+client/          Svelte + Vite app
+  index.html
+  public/          Served as-is: favicon, card images, background, badges
+  src/
+    main.js          Mounts the app and imports the CSS
+    App.svelte       Chooses lobby or board, and which end dialog shows
+    components/
+      Lobby.svelte       Create or join a room; waiting room
+      Board.svelte       The game screen: scores, seats, table, hand, actions, captured
+      CardView.svelte    One card (a button when playable, a labelled image otherwise)
+      DeckPile.svelte    Visual deck pile with the count (visual only)
+      RoundOver.svelte   Round-end dialog
+      GameOver.svelte    Game-end dialog: totals, rematch, leave
+      ScoreTable.svelte  Points table shared by both dialogs
+    lib/
+      connection.js  The socket, stores for server state, request helper, leave
+      session.js     Remembers this browser's seat (localStorage)
+      view.js        Button rules, selection cleanup, which dialog to show
+    styles/app.css   Tailwind layer, card sprite offsets, table and seat styles
+
+test/            Unit, server, static, and browser tests (see Testing)
+docs/            RULES.md, DECISIONS.md, PROJECT.md (this file)
+```
+
+## Running it
+
+```bash
+npm install
+npm start                  # builds the client, then serves http://localhost:3000
+npm run dev                # game server on :3000 and Vite on http://localhost:5173
+PORT=8080 npm start        # another port
+```
+
+Settings in `server/config.js`:
+- `PORT`, default 3000
+- `ROOM_GRACE_MS`, default 10 minutes. A started game with nobody connected is removed after this.
+
+## Testing
+
+```bash
+npm test                                          # unit, server, static (runs vite build first)
+CHROME_PATH=/path/to/chromium npm run test:e2e    # browser tests (opt-in)
+```
+
+- `CHROME_PATH` can point to any Chromium-based browser. Owner uses Brave: `/usr/bin/brave-browser-stable`. Brave has not been run through the suite yet.
+- Browser tests fail on any HTTP error or JS error on any page.
+- Engine tests use seeded random generators, so every game is repeatable.
+
+## Files you should not change without reading the docs
+
+- `shared/constants.js` is the only place a rule value is defined. Other modules import it.
+- `shared/engine/Round.js` and `Game.js` enforce the rules. Their behaviour is checked by `test/full-game.test.js`, which plays complete games and checks each round.
+- `server/Room.js` decides who can see what. Each seat gets its own state (see DECISIONS.md).
+
+## Conventions
+
+- JavaScript: 2-space indentation, no semicolons, classes for stateful things, shared logic in one place.
+- Svelte: Svelte 5 runes. A prop must not be named `state`, because it clashes with the `$state` rune.
+- Comments: explain why, not what. Rules and decisions are not written inline. They go in the docs, and the comment links to the section. Do not write "will be done in step N": write a TODO that says what is missing.
+- Use native HTML where it exists: `<dialog>`, `<output>`, `<button>`, `<details>`, `<fieldset>`. Prefer newer standard elements when browsers support them.
+- Tailwind preflight resets margins. A modal dialog therefore needs `margin: auto` set explicitly.
+
+## Decisions made with the owner
+
+These are settled. Details are in RULES.md and DECISIONS.md.
+
+- 2 or 4 players only. 4-player seats alternate teams A, B, A, B.
+- Each round starts at seat 1 and ends on the last seat.
+- Escova counts on the last play too. Only a discard on the last play is not an escova.
+- Leftover table cards go to the last capturer at the end of a round.
+- Target score 11. A tie at the target keeps the game going.
+- Lobby: a full room starts immediately, with no start button.
+- Captured piles are public. Hands are private.
+- Team points are split among players for the breakdown table. Rules for the split are in RULES.md#player-points.
+- Rematch: partners swap only when all seats agree, and only in 4-player games.
+- Client: Svelte + Vite. Vanilla JS was tried and dropped.
+
+## Open items
+
+Ordered as the owner has asked, unless noted.
+
+1. **Game-over browser test.** Play a full game through the UI, including the rematch, the breakdown table, and leaving to the lobby. The server side is tested. The UI is not.
+2. **Captured-card browser check.** A real capture, then the captured-cards disclosure.
+3. **Deploy setup.** A Dockerfile or Procfile, and more settings in `server/config.js`.
+4. **Polish pass.** Spacing, mobile layout, reduced-motion support.
+5. **Mid-game disconnect timeout.** Right now a seat that never comes back blocks the game. A timeout or vote to skip it is a TODO in `server/Room.js`.
+6. **Brave run.** Run `test:e2e` with `CHROME_PATH=/usr/bin/brave-browser-stable` and record the result.
+
+Questions for the owner:
+- `yarn.lock` is still in the repo, but the project uses npm (`package-lock.json`). Remove it?
+- `.eslintrc.yml` is still in the repo, but ESLint is not installed. Remove it, or add ESLint back?
+
+## Known limits
+
+- In-memory only. A restart clears every room.
+- One server process. Rooms cannot be shared across processes.
+- No accounts. A seat is held by a token in the browser's localStorage.
+- The game-over dialog and rematch are covered only at server level and in unit tests.
+
+## History of notable decisions
+
+- The old code used socket ids as player ids. That lost the seat on reconnect. Seats now have their own ids, and tokens are separate.
+- The old client was vanilla JS. It was replaced by Svelte and Vite.
+- Round start was originally seat-rotated. It is now seat 1 every round, per the owner.
+- A bug found while testing: captures were capped at 3 table cards. The real limit is the deck size.
+- Two bugs found in the UI: the hand card did not count in the sum, and a round dialog appeared after the game dialog.
+
+## Working style with the owner
+
+- Direct and practical. Answer first, then detail.
+- Ask before deciding a rule. Give a default and a reason, and wait for a yes.
+- Ship as a tarball in `/mnt/user-data/outputs`, after tests pass.
+- Do not push to the repository. The owner pushes changes after reviewing them.
