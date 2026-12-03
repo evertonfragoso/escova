@@ -33,7 +33,7 @@ export default class Round {
   }
 
   _dealHands () {
-    // Deal only when every hand is empty and cards remain
+    // See docs/RULES.md#dealing
     if (!this.players.every(p => p.hand.length === 0)) return
     if (this.deck.size === 0) return
     for (const player of this.players) {
@@ -45,7 +45,7 @@ export default class Round {
     if (this.currentPlayer.id !== playerId) throw new Error(`Not ${playerId}'s turn`)
   }
 
-  // Fixed seat order. Teams alternate because Game seats them A, B, A, B.
+  // See docs/RULES.md#turns-and-rounds
   _advanceTurn () {
     this.turnIndex = (this.turnIndex + 1) % this.players.length
     if (this.players.every(p => p.hand.length === 0)) this._dealHands()
@@ -98,7 +98,7 @@ export default class Round {
     this.log.push({ type: 'capture', playerId: player.id, captured: captured.map(c => c.id), escova })
   }
 
-  // Remaining table cards go to the last capturer when the round ends (scoring uses this)
+  // See docs/RULES.md#leftover-table-cards
   finish () {
     if (!this.isOver) throw new Error('Round is not over')
     if (this.table.length > 0 && this.lastCapturer) {
@@ -109,7 +109,7 @@ export default class Round {
     return this
   }
 
-  // Public view for one player: their own hand, everyone else's hand sizes only.
+  // See docs/DECISIONS.md#each-seat-gets-its-own-view
   viewFor (playerId) {
     return {
       table: this.table.map(c => c.toJSON()),

@@ -39,13 +39,13 @@ export default class RoomManager {
       return
     }
 
-    // Empty lobby: nobody can come back to it, remove now
+    // See docs/DECISIONS.md#room-cleanup
     if (!room.started) {
       if (room.players.length === 0) this.remove(room.id)
       return
     }
 
-    // Started game with nobody connected: remove after the grace period unless someone reconnects
+    // See docs/DECISIONS.md#room-cleanup
     if (this.timers.has(room.id)) return
     const timer = setTimeout(() => this.remove(room.id), this.graceMs)
     timer.unref()

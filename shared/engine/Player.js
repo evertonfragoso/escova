@@ -27,17 +27,17 @@ export default class Player {
   }
 
   toPublicJSON () {
-    // what other players are allowed to see
+    // Public view. See docs/DECISIONS.md#each-seat-gets-its-own-view
     return {
       id: this.id,
       name: this.name,
       team: this.team,
       handSize: this.hand.length,
       capturedCount: this.captured.length,
-      // Captured piles are face-up in escopa, so every seat can see them for review
+      // See docs/RULES.md#visibility
       captured: this.captured.map(c => c.toJSON()),
       escovas: this.escovas,
-      // Public: once captured, the 7 of diamonds is shown as a badge
+      // See docs/RULES.md#round-scoring
       hasSeteBelo: this.captured.some(c => c.isSeteBelo())
     }
   }

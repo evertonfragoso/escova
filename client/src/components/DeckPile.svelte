@@ -1,5 +1,5 @@
 <script>
-  // Visual only: the stack shows how many cards are left. The count is written out next to it.
+  // Visual only. See docs/RULES.md#visibility
   let { count } = $props()
 
   const layers = $derived(Math.min(count, 4))

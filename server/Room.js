@@ -14,7 +14,7 @@ export default class Room {
     this.nextSeat = 1
     this.tokens = new Map() // secret token -> seat id
     this.sockets = new Map() // seat id -> live socket id (absent = disconnected)
-    this.rematchVotes = new Map() // seat id -> wants to swap partners, once the game is over
+    this.rematchVotes = new Map() // seat id -> swap vote after the game. See docs/RULES.md#after-the-game
   }
 
   get isFull () {
@@ -29,7 +29,7 @@ export default class Room {
     return this.sockets.size
   }
 
-  // Seats are numbered in join order: p1 is seat 1, and seats alternate teams
+  // See docs/RULES.md#players-and-teams
   join (name, socketId) {
     if (this.started) throw new Error('Game already started')
     if (this.isFull) throw new Error('Room is full')
@@ -40,12 +40,12 @@ export default class Room {
     this.tokens.set(token, seatId)
     this.sockets.set(seatId, socketId)
 
-    // Rule: a full room starts immediately, no manual start by the creator
+    // See docs/RULES.md#lobby
     if (this.isFull) this._start()
     return { seatId, token }
   }
 
-  // Rebinds a seat to a new socket. Any older socket on that seat is replaced.
+  // See docs/DECISIONS.md#one-socket-per-seat
   reconnect (token, socketId) {
     const seatId = this.tokens.get(token)
     if (!seatId) throw new Error('Unknown player token')
@@ -53,7 +53,7 @@ export default class Room {
     return seatId
   }
 
-  // Returns the seat whose socket dropped, or null if the socket was stale
+  // Returns the seat whose socket dropped. See docs/DECISIONS.md#one-socket-per-seat
   detach (socketId) {
     for (const [seatId, sid] of this.sockets) {
       if (sid === socketId) {
@@ -77,7 +77,7 @@ export default class Room {
     this.sockets.delete(seatId)
   }
 
-  // After the game is over, a player can go home. The room goes back to the lobby.
+  // See docs/RULES.md#after-the-game
   leaveFinished (seatId) {
     if (!this.game?.isOver) throw new Error('Can only leave a finished game')
     this.removePlayer(seatId)
@@ -85,8 +85,7 @@ export default class Room {
     this.rematchVotes = new Map()
   }
 
-  // Each seat votes to play again. When every seat has voted, the game restarts.
-  // Partners swap only when all seats vote to swap, and only in a 4-player room.
+  // See docs/RULES.md#after-the-game
   requestRematch (seatId, swapPartners) {
     if (!this.game?.isOver) throw new Error('Game is not over')
     if (!this.players.some(p => p.id === seatId)) throw new Error('Not seated in this room')
@@ -100,8 +99,7 @@ export default class Room {
     }
   }
 
-  // Seat order decides teams (1 and 3 vs 2 and 4). Swapping [1,2,3,4] to [1,3,2,4]
-  // puts 1 and 2 together, so everyone gets a new partner.
+  // See docs/RULES.md#after-the-game
   _restart (swap) {
     if (swap) {
       const [a, b, c, d] = this.players
@@ -118,15 +116,15 @@ export default class Room {
 
   play (seatId, cardId, tableCardIds = []) {
     if (!this.started) throw new Error('Game has not started')
-    // Current behavior: if the seat on turn is disconnected, the game waits for it to return.
+    // See docs/RULES.md#disconnects
     // TODO: add a timeout or a vote to skip a seat that never comes back.
     const summary = this.game.play(seatId, cardId, tableCardIds)
-    // Next round starts right after a round ends, unless the game is over
+    // See docs/RULES.md#turns-and-rounds
     if (summary && !this.game.isOver) this.game.startRound()
     return summary
   }
 
-  // Everything one seat is allowed to see
+  // See docs/DECISIONS.md#each-seat-gets-its-own-view
   stateFor (seatId) {
     const base = {
       roomId: this.id,

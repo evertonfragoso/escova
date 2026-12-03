@@ -4,11 +4,11 @@ import { scoreRound, attributeRound } from './scoring.js'
 import { TARGET_SCORE, TEAMS, PLAYER_COUNTS } from '../constants.js'
 
 export default class Game {
-  // Seats are players[0..n-1]. Every round starts at seat 0 and plays in array order.
+  // See docs/RULES.md#turns-and-rounds
   constructor (players, { targetScore = TARGET_SCORE, rng = Math.random } = {}) {
     if (!PLAYER_COUNTS.includes(players.length)) throw new Error(`A game needs ${PLAYER_COUNTS.join(' or ')} players`)
 
-    // Seats alternate teams: seat 1 and 3 are A, seat 2 and 4 are B
+    // See docs/RULES.md#players-and-teams
     players.forEach((p, i) => { p.team = TEAMS[i % 2] })
 
     this.players = players
@@ -55,7 +55,7 @@ export default class Game {
 
     this.winner = this._checkWinner()
 
-    // Player points are a breakdown of team points (see attributeRound)
+    // See docs/RULES.md#player-points
     const credit = attributeRound(this.players, breakdown)
     const players = this.players.map(p => {
       const c = credit[p.id]
@@ -77,7 +77,7 @@ export default class Game {
     return summary
   }
 
-  // A team wins at target score with a strict lead; a tie at or above target keeps playing
+  // See docs/RULES.md#winning-the-game
   _checkWinner () {
     const [first, second] = TEAMS.map(t => this.scores[t]).sort((a, b) => b - a)
     const leaderTeam = TEAMS.find(t => this.scores[t] === first)

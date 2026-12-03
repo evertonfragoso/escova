@@ -13,7 +13,7 @@ describe('scoreRound', () => {
       A: { captured: new Deck().cards, escovas: 0 },
       B: emptyTeam()
     })
-    // cards, diamonds, sete belo, primeira all go to A
+    // See docs/RULES.md#round-scoring
     assert.equal(points.A, 4)
     assert.equal(points.B, 0)
   })

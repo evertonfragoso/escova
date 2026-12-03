@@ -34,7 +34,7 @@ describe('4-player turn rule: fixed seats, teams alternate', () => {
     const players = seats()
     const game = new Game(players, { rng: seeded(21) })
     const round = game.startRound()
-    // seat 0 (team A) is up; seat 2 (also team A, across the table) must be rejected
+    // See docs/RULES.md#turns-and-rounds
     const across = players[2]
     const card = across.hand[0].id
     assert.throws(() => round.play(across.id, card), /Not c's turn/)

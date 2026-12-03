@@ -9,7 +9,7 @@ import {
   EVENTS, createRoomSchema, joinRoomSchema, reconnectSchema, rematchSchema, playSchema
 } from '../shared/protocol.js'
 
-// Runs one handler: validates payload, calls fn, always answers the ack
+// Validates the payload, then calls fn. Always answers the ack. See docs/DECISIONS.md#payloads-are-validated
 function handler (schema, fn) {
   return (payload, ack) => {
     try {
@@ -31,7 +31,7 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
   const server = http.createServer(app)
   const io = new Server(server)
 
-  // Each connected seat gets its own view, so hands never leak to other sockets
+  // See docs/DECISIONS.md#each-seat-gets-its-own-view
   function broadcastState (room) {
     for (const player of room.players) {
       const socketId = room.socketIdOf(player.id)
@@ -106,9 +106,9 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
       const room = rooms.rooms.get(socket.data.roomId)
       if (!room) return
       const seatId = room.detach(socket.id)
-      if (!seatId) return // stale socket: the seat already reconnected elsewhere
+      if (!seatId) return // stale socket. See docs/DECISIONS.md#one-socket-per-seat
 
-      // Lobby: the seat is freed. Started game: the seat is kept for reconnect.
+      // See docs/RULES.md#disconnects
       if (!room.started) room.removePlayer(seatId)
       broadcastState(room)
       rooms.refresh(room)

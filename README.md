@@ -30,6 +30,12 @@ npm test                                  # unit, server and static tests
 CHROME_PATH=/path/to/chromium npm run test:e2e   # real-browser test (opt-in)
 ```
 
+## Documentation
+
+- [docs/PROJECT.md](docs/PROJECT.md): what the project is, its status, and how to continue.
+- [docs/RULES.md](docs/RULES.md): the rules of the game, as implemented.
+- [docs/DECISIONS.md](docs/DECISIONS.md): why the code is shaped the way it is.
+
 ## Layout
 
 - `shared/`: game rules, constants and socket event names. Used by the server and the browser.

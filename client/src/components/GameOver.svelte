@@ -14,7 +14,7 @@
   const myVote = $derived(view.rematch.votes[view.you])
   const waitingFor = $derived(view.players.filter(p => !(p.id in view.rematch.votes)).map(p => p.name))
 
-  // Each player's categories summed across every round of the game
+  // See docs/RULES.md#after-the-game
   const CATEGORIES = ['escovas', 'seteBelo', 'primeira', 'diamonds', 'cards']
   const totals = $derived(view.players.map(p => {
     const perRound = view.history.map(round => round.players.find(x => x.id === p.id))
@@ -23,7 +23,7 @@
     return row
   }))
 
-  // The player must choose: Escape does not dismiss this dialog
+  // Escape does not dismiss this dialog. See docs/DECISIONS.md#dialogs-use-the-native-dialog-element
   $effect(() => {
     if (dialog && !dialog.open) dialog.showModal()
   })

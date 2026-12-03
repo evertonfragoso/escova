@@ -1,4 +1,4 @@
-// Socket event names. No imports, so the browser can load this file as-is.
+// Socket event names. See docs/DECISIONS.md#shared-files-are-browser-safe
 export const EVENTS = Object.freeze({
   ROOM_CREATE: 'room:create',
   ROOM_JOIN: 'room:join',

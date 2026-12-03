@@ -1,0 +1,98 @@
+# Escova rules and the rules as implemented
+
+Everything here is the game as it is coded. Where a rule was decided during development, the decision is noted.
+
+## Players and teams
+
+- A game has 2 or 4 players. Never 3, never more than 4.
+- Teams are A and B. With 4 players, seats alternate: seat 1 and seat 3 are team A, seat 2 and seat 4 are team B. Players across the table are partners.
+- With 2 players, each player is their own team.
+- Seats are numbered in join order (`p1` is the first to join).
+
+## Turns and rounds
+
+- Seats play in fixed order: 1, 2, 3, 4, then back to 1. Teams alternate because the seats alternate teams, so each team plays once per cycle.
+- A player cannot play on another seat's turn, even a partner across the table.
+- Every round starts at seat 1.
+- A round is 36 plays: 40 cards, 4 on the table at the start, 3 in each hand, every hand card played once.
+- A 4-player round ends on player 4. A 2-player round ends on player 2.
+- A new round starts right after the previous one ends, unless the game is over.
+
+## Dealing
+
+- The deck has 40 cards: suits clubs, diamonds, hearts and spades, ranks A, 2–7, Q, J, K. There are no 8, 9 or 10.
+- Start: 4 cards on the table, 3 in each hand.
+- Hands are dealt again only when every hand is empty and cards remain in the deck. Each hand gets 3 more.
+
+## Card values
+
+- A = 1, 2–7 are face value, Q = 8, J = 9, K = 10.
+
+## Captures and discards
+
+- A **capture** plays a card from hand and takes one or more table cards. The played card and the selected table cards must sum to exactly 15.
+- You may select only cards that are on the table, and each at most once.
+- A **discard** plays a card from hand onto the table. Selecting no table cards means discard.
+- An invalid capture is rejected and nothing changes.
+
+## Escova
+
+- An escova is a capture that clears the whole table.
+- An escova on the round's last play counts. Only a discard on the last play is not an escova.
+- Each escova is 1 point.
+
+## Leftover table cards
+
+- At the end of a round, any cards still on the table go to the last player who captured.
+- If nobody captured during the round, the table stays with no owner.
+
+## Round scoring
+
+Each category is worth 1 point to the team that wins it. A tie awards nothing.
+
+- **Cards:** the team with more captured cards. More than half the deck (21 or more) guarantees it.
+- **Most diamonds:** the team with more diamonds.
+- **7 de ouros (sete belo):** the team holding the 7 of diamonds.
+- **Primeira (highest sevens):** for each suit, take the team's best seven. Values: 7 = 21, 6 = 18, A = 16, 5 = 15, 4 = 14, 3 = 13, 2 = 12, Q, J, K = 10. A team's primeira total is the sum of its best seven in each suit. The higher total wins.
+- **Escovas:** each escova is a point, always. It is not a contest.
+
+## Player points
+
+Team points are split among the players of the team, so the players add up to the team total. Decision made during development; see DECISIONS.md.
+
+- Escovas go to the player who scored them.
+- 7 de ouros goes to the player who captured it.
+- Most cards goes to the team member who captured the most cards.
+- Most diamonds goes to the team member who captured the most diamonds.
+- Primeira goes to the team member who captured the single highest seven.
+- Ties within a team go to the first player in seat order.
+
+## Winning the game
+
+- The target score is 11.
+- A team wins when it reaches the target with a strict lead over the other team.
+- A tie at or above the target keeps the game going, round by round, until one team leads.
+
+## Lobby
+
+- A room is for 2 or 4 players.
+- When the room is full, the game starts immediately. The creator does not press a start button.
+
+## Disconnects
+
+- A player who disconnects during a game keeps their seat and hand. The game waits for them, and they can come back with their saved token.
+- While the seat on turn is disconnected, nobody else can play for them. TODO: a timeout or a vote to skip a seat that never comes back.
+- A player who disconnects in the lobby loses their seat.
+
+## After the game
+
+- The game-over dialog shows the final scores, each player's points across the game, and the rounds.
+- Each seat votes to play again. The game restarts when every seat has voted.
+- Partners swap only if every seat votes to swap, and only in 4-player games. Swapping seat order [1, 2, 3, 4] to [1, 3, 2, 4] gives every player a new partner.
+- A player may leave to the lobby instead. The room then waits for new players, and a full room starts again.
+
+## Visibility
+
+- Hands are private. Each seat sees only its own cards, plus everyone's card counts.
+- Captured piles are public, as in real escopa, where piles are face up.
+- The deck pile is visual only. The count is shown as text.

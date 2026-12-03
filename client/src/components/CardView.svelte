@@ -4,10 +4,7 @@
   const label = $derived(`${card.rank} de ${card.suit}`)
 </script>
 
-<!--
-  A selectable card is a real button: it takes focus, and Space and Enter activate it natively.
-  aria-pressed exposes the selected state. Cards you cannot play are plain images with a label.
--->
+<!-- Selectable cards are buttons. See docs/DECISIONS.md#selectable-cards-are-buttons -->
 {#if selectable}
   <button
     type="button"

@@ -2,7 +2,7 @@ import { SUITS, SUIT, PRIMEIRA_VALUE } from '../constants.js'
 
 const mapTeams = (teams, fn) => Object.fromEntries(teams.map(t => [t, fn(t)]))
 
-// Winning team, or null on a tie (ties award nothing)
+// Tie awards nothing. See docs/RULES.md#round-scoring
 function leader (totals) {
   const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1])
   if (sorted.length > 1 && sorted[0][1] === sorted[1][1]) return null
@@ -40,17 +40,14 @@ export function scoreRound (results) {
 
   award('primeira', leader(mapTeams(teams, t => primeiraTotal(results[t].captured))))
 
-  // Escovas are always points, not a contest
+  // Escovas are always points. See docs/RULES.md#round-scoring
   for (const t of teams) points[t] += results[t].escovas
   breakdown.escovas = mapTeams(teams, t => results[t].escovas)
 
   return { points, breakdown }
 }
 
-// Credits each team point to one player, so the players of a team add up to the team total.
-// Escovas go to the player who scored them. Each team category goes to the member who earned it:
-// most cards, most diamonds, the best seven (primeira), and the 7 of diamonds holder.
-// Ties go to the first player in seat order.
+// Credits each team point to one player. See docs/RULES.md#player-points
 export function attributeRound (players, breakdown) {
   const credit = Object.fromEntries(players.map(p => [p.id, {
     cards: 0, diamonds: 0, seteBelo: 0, primeira: 0, escovas: p.escovas

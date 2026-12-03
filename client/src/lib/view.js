@@ -2,7 +2,7 @@
 // The server is the authority. These only decide what the player can click.
 import { TAKE_SUM } from '../../../shared/constants.js'
 
-// Total of the played hand card plus the selected table cards: what a capture must make 15
+// See docs/RULES.md#captures-and-discards
 export function selectionSum ({ handCard, table, selectedTableIds }) {
   const tableTotal = table
     .filter(c => selectedTableIds.has(c.id))
@@ -18,7 +18,7 @@ export function canCapture ({ myTurn, cardSelected, tableCount, sum }) {
   return myTurn && cardSelected && tableCount > 0 && sum === TAKE_SUM
 }
 
-// Which end dialog to show. The game-over dialog wins; a round summary that ends the game is never stored.
+// See docs/DECISIONS.md#game-over-is-one-dialog-not-two
 export function activeDialog ({ view, roundSummary }) {
   if (view?.winner) return 'game'
   if (roundSummary && !roundSummary.winner) return 'round'

@@ -2,7 +2,7 @@ import Card from './Card.js'
 import { SUITS, RANKS } from '../constants.js'
 
 export default class Deck {
-  // rng is injectable so tests can pass a seeded generator
+  // See docs/DECISIONS.md#the-engine-takes-an-injectable-random-source
   constructor (cards = null, rng = Math.random) {
     this.rng = rng
     this.cards = cards ?? Deck.fullCards()
@@ -21,7 +21,7 @@ export default class Deck {
   }
 
   shuffle () {
-    // Fisher-Yates: uniform, unlike the swap-random loop in the old Deck.js
+    // Fisher-Yates shuffle: every order is equally likely
     for (let i = this.cards.length - 1; i > 0; i--) {
       const j = Math.floor(this.rng() * (i + 1))
       ;[this.cards[i], this.cards[j]] = [this.cards[j], this.cards[i]]

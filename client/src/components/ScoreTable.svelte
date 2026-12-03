@@ -1,9 +1,7 @@
 <script>
   import { TEAMS } from '../../../shared/constants.js'
 
-  // rows: [{ id, name, team, escovas, seteBelo, primeira, diamonds, cards, round, total }]
-  // round: the round's points, shown only when teamRound is given (round dialog, not the game-over dialog)
-  // Team totals appear only in 4-player games, where a team has two people.
+  // Team totals appear only in 4-player games. See docs/RULES.md#players-and-teams
   let { caption, rows, teamRound = null, teamTotal } = $props()
 
   const fourPlayers = $derived(rows.length === 4)

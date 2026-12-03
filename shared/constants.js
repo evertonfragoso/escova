@@ -1,5 +1,4 @@
-// Single source of truth for game rules and limits.
-// Import values from here. Do not redefine them in other modules.
+// Single source of truth. See docs/DECISIONS.md#constants-have-one-home
 
 // Players and teams
 export const PLAYER_COUNTS = Object.freeze([2, 4])
@@ -25,8 +24,8 @@ export const RANKS = Object.freeze(['A', '2', '3', '4', '5', '6', '7', 'Q', 'J',
 export const DECK_SIZE = SUITS.length * RANKS.length
 export const SETE_BELO = Object.freeze({ rank: '7', suit: SUIT.DIAMONDS })
 
-// Capture value of each rank (captures must sum to TAKE_SUM)
+// See docs/RULES.md#card-values
 export const RANK_VALUE = Object.freeze({ A: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, Q: 8, J: 9, K: 10 })
 
-// Primeira ("highest seven") value of each rank, used for the highest-seven point
+// See docs/RULES.md#round-scoring
 export const PRIMEIRA_VALUE = Object.freeze({ 7: 21, 6: 18, A: 16, 5: 15, 4: 14, 3: 13, 2: 12, Q: 10, J: 10, K: 10 })

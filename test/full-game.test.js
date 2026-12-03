@@ -65,36 +65,36 @@ function assertRulesHold (count, { game, players, rounds }) {
   rounds.forEach((round, r) => {
     const label = `round ${r + 1}`
 
-    // Every round starts at seat 1
+    // See docs/RULES.md#turns-and-rounds
     assert.equal(round.turns[0].seatId, seatIds[0], `${label} must start at seat 1`)
 
-    // Turns go seat by seat in order, and each seat's team alternates A, B
+    // See docs/RULES.md#players-and-teams
     round.turns.forEach((t, k) => {
       assert.equal(t.seatId, seatIds[k % count], `${label} turn ${k} out of order`)
       assert.equal(t.team, TEAMS[k % 2], `${label} turn ${k} team`)
       assert.ok(t.handBefore > 0, `${label} turn ${k} played with an empty hand`)
     })
 
-    // Each round uses every hand card once: deck minus start table, all played
+    // See docs/RULES.md#turns-and-rounds
     const playsExpected = DECK_SIZE - START_TABLE_SIZE
     assert.equal(round.turns.length, playsExpected, `${label} play count`)
-    // Each round ends on the last seat: player 4 in a 4-player game, player 2 in a 2-player game
+    // See docs/RULES.md#turns-and-rounds
     assert.equal(round.turns.at(-1).seatId, seatIds[(playsExpected - 1) % count], `${label} must end on the last seat`)
 
-    // Every round ends with a summary, and every card ends up captured
+    // See docs/RULES.md#leftover-table-cards
     assert.ok(round.summary, `${label} has no round summary`)
     assert.equal(round.capturedTotal, DECK_SIZE, `${label} card total`)
     assert.equal(new Set(round.capturedIds).size, DECK_SIZE, `${label} duplicate or lost card`)
   })
 
-  // Only the final round ends the game
+  // See docs/RULES.md#winning-the-game
   rounds.slice(0, -1).forEach((round, r) => {
     assert.equal(round.summary.winner, null, `round ${r + 1} ended the game early`)
   })
   const last = rounds.at(-1).summary
   assert.equal(last.winner, game.winner)
 
-  // Every team point is credited to exactly one player: each team's players add up to the team's points
+  // See docs/RULES.md#player-points
   rounds.forEach((round, r) => {
     for (const t of TEAMS) {
       const credited = round.summary.players.filter(p => p.team === t).reduce((n, p) => n + p.points, 0)
@@ -113,7 +113,7 @@ function assertRulesHold (count, { game, players, rounds }) {
     assert.equal(game.scores[t], total, `team ${t} score mismatch`)
   }
 
-  // Winner: reached the target with a strict lead
+  // See docs/RULES.md#winning-the-game
   const [a, b] = [game.scores.A, game.scores.B]
   assert.ok(game.winner !== null, 'game has no winner')
   assert.ok(game.scores[game.winner] >= TARGET_SCORE)

@@ -7,13 +7,13 @@
 
   const title = $derived(summary.winner ? `Equipe ${summary.winner} venceu o jogo!` : 'Fim da rodada')
 
-  // showModal() gives focus trapping, a backdrop, and Escape to close for free
+  // See docs/DECISIONS.md#dialogs-use-the-native-dialog-element
   $effect(() => {
     if (dialog && !dialog.open) dialog.showModal()
   })
 </script>
 
-<!-- 'close' fires for the button and for Escape alike, so onclose runs in one place -->
+<!-- One close path for the button and Escape. See docs/DECISIONS.md#dialogs-use-the-native-dialog-element -->
 <dialog bind:this={dialog} aria-labelledby="round-over-title" onclose={onclose} class="flex flex-col gap-4 max-w-2xl">
   <h2 id="round-over-title">{title}</h2>
 

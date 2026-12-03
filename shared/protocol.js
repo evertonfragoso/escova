@@ -12,7 +12,7 @@ export const joinRoomSchema = z.object({
   name: z.string().trim().min(1).max(20)
 })
 
-// token is the secret issued at join; it is never sent to other players
+// See docs/DECISIONS.md#seat-ids-are-public-tokens-are-secret
 export const reconnectSchema = z.object({
   roomId: z.string().min(1),
   token: z.string().min(1)

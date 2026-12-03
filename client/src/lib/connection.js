@@ -10,7 +10,7 @@ export const roundSummary = writable(null)
 export const socket = io()
 
 socket.on(EVENTS.ROOM_STATE, state => roomState.set(state))
-// A round that ends the game is announced by the game-over dialog, not the round dialog
+// See docs/DECISIONS.md#game-over-is-one-dialog-not-two
 socket.on(EVENTS.ROUND_OVER, summary => {
   if (!summary.winner) roundSummary.set(summary)
 })
@@ -25,7 +25,7 @@ export function dismissRoundSummary () {
   roundSummary.set(null)
 }
 
-// Leaves a finished game: the server frees the seat, and this browser forgets it
+// See docs/RULES.md#after-the-game
 export async function leaveRoom () {
   const res = await request(EVENTS.ROOM_LEAVE, {})
   if (res.ok) {
@@ -36,7 +36,7 @@ export async function leaveRoom () {
   return res
 }
 
-// After a page load or a socket reconnect, take the same seat back if this browser had one
+// See docs/RULES.md#disconnects
 async function resume () {
   const saved = session.get()
   if (!saved) return
