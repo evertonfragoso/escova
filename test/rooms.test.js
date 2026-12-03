@@ -8,7 +8,7 @@ const seeded = seed => () => {
   seed = (seed * 16807) % 2147483647
   return seed / 2147483647
 }
-const sleep = ms => new Promise(r => setTimeout(r, ms))
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 describe('Room', () => {
   test('rejects capacities outside PLAYER_COUNTS', () => {

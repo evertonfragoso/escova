@@ -36,7 +36,7 @@ async function waitFor (fn, ms = 2000) {
   const start = Date.now()
   while (!fn()) {
     if (Date.now() - start > ms) throw new Error('timed out waiting')
-    await new Promise(r => setTimeout(r, 10))
+    await new Promise(resolve => setTimeout(resolve, 10))
   }
 }
 

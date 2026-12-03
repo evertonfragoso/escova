@@ -63,7 +63,7 @@ describe('Game setup', () => {
 
   test('4 players: seats across share a team (A,B,A,B)', () => {
     const four = [1, 2, 3, 4].map(i => new Player(`p${i}`, `P${i}`))
-    new Game(four)
+    const _newGame = new Game(four)
     assert.deepEqual(four.map(p => p.team), ['A', 'B', 'A', 'B'])
   })
 

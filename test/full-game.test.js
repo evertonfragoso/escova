@@ -1,6 +1,5 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
-import Card from '../shared/engine/Card.js'
 import Player from '../shared/engine/Player.js'
 import Game from '../shared/engine/Game.js'
 import Room from '../server/Room.js'

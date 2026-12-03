@@ -1,4 +1,5 @@
 <script>
+  import { SvelteSet } from 'svelte/reactivity'
   import CardView from './CardView.svelte'
   import DeckPile from './DeckPile.svelte'
   import { EVENTS } from '../../../shared/events.js'
@@ -34,7 +35,7 @@
   }
 
   function toggleTable (id) {
-    const next = new Set(selectedTable)
+    const next = new SvelteSet(selectedTable)
     if (next.has(id)) next.delete(id)
     else next.add(id)
     selectedTable = next
@@ -69,7 +70,7 @@
       <p>Cartas capturadas: {p.capturedCount}</p>
       {#if p.escovas}
         <p title="{p.escovas} Escovas">
-          {#each Array(p.escovas) as _}
+          {#each Array.from({ length: p.escovas }) as _, i (i)}
             <span class="badge"><img src="/images/escova.png" alt="Escova" /></span>
           {/each}
         </p>

@@ -43,7 +43,7 @@ async function pageOnTurn (pages) {
     for (const p of pages) {
       if (await myTurnLabel(p).count()) return p
     }
-    await new Promise(r => setTimeout(r, 50))
+    await new Promise(resolve => setTimeout(resolve, 50))
   }
   throw new Error('no page is on turn')
 }
@@ -71,7 +71,7 @@ test('2 players: join, play, reload and reconnect with no 404 or JS errors', { s
   await b.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
 
   // Card art comes from local files
-  const bg = await a.locator('.hand-area .card').first().evaluate(el => getComputedStyle(el).backgroundImage)
+  const bg = await a.locator('.hand-area .card').first().evaluate(el => window.getComputedStyle(el).backgroundImage)
   assert.match(bg, /\/images\/cards_sheet\.png/)
 
   // Selecting a hand card counts toward the sum
@@ -108,7 +108,7 @@ test('2 players: a full round of discards ends with the round-over dialog', { sk
     await onTurn.locator('.hand-area .card').first().click()
     await onTurn.getByRole('button', { name: 'Descartar' }).click()
     plays++
-    await new Promise(r => setTimeout(r, 100))
+    await new Promise(resolve => setTimeout(resolve, 100))
   }
 
   const page = (await a.locator('dialog[open]').count()) ? a : b
