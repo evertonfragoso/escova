@@ -15,7 +15,7 @@
     "lint:fix": "eslint --fix"
   },
   "engines": {
-    "node": ">=22"
+    "node": "^22.13.0 || >=24"
   },
   "dependencies": {
     "express": "^5.3.0",

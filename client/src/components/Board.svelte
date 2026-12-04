@@ -10,7 +10,7 @@
   let { view } = $props()
 
   let selectedHand = $state(null)
-  let selectedTable = $state(new Set())
+  let selectedTable = new SvelteSet()
   let error = $state('')
 
   const round = $derived(view.round)
@@ -27,7 +27,7 @@
   $effect(() => {
     const next = prune(view, selectedHand, selectedTable)
     if (next.hand !== selectedHand) selectedHand = next.hand
-    if (next.table.size !== selectedTable.size) selectedTable = next.table
+    for (const id of selectedTable) if (!next.table.has(id)) selectedTable.delete(id)
   })
 
   function pickHand (id) {
@@ -35,10 +35,7 @@
   }
 
   function toggleTable (id) {
-    const next = new SvelteSet(selectedTable)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    selectedTable = next
+    if (!selectedTable.delete(id)) selectedTable.add(id)
   }
 
   async function play (tableCardIds) {
@@ -46,7 +43,7 @@
     if (!res.ok) return (error = res.error)
     error = ''
     selectedHand = null
-    selectedTable = new Set()
+    selectedTable.clear()
   }
 </script>
 
