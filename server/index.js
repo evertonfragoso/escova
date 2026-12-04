@@ -54,8 +54,8 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
   }
 
   io.on('connection', socket => {
-    socket.on(EVENTS.ROOM_CREATE, handler(createRoomSchema, ({ capacity }) => {
-      const room = rooms.create(capacity)
+    socket.on(EVENTS.ROOM_CREATE, handler(createRoomSchema, ({ capacity, targetScore }) => {
+      const room = rooms.create(capacity, { targetScore })
       return { roomId: room.id }
     }))
 

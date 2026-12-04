@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import Game from '../shared/engine/Game.js'
 import Player from '../shared/engine/Player.js'
-import { PLAYER_COUNTS } from '../shared/constants.js'
+import { PLAYER_COUNTS, TARGET_SCORE, MIN_TARGET_SCORE, MAX_TARGET_SCORE } from '../shared/constants.js'
 
 export default class Room {
-  constructor (id, capacity, { rng = Math.random } = {}) {
+  constructor (id, capacity, { rng = Math.random, targetScore = TARGET_SCORE } = {}) {
     if (!PLAYER_COUNTS.includes(capacity)) throw new Error(`Room capacity must be ${PLAYER_COUNTS.join(' or ')}`)
+    if (!Number.isInteger(targetScore) || targetScore < MIN_TARGET_SCORE || targetScore > MAX_TARGET_SCORE) {
+      throw new Error(`Target score must be ${MIN_TARGET_SCORE} to ${MAX_TARGET_SCORE}`)
+    }
+    this.targetScore = targetScore
     this.id = id
     this.capacity = capacity
     this.rng = rng
@@ -110,7 +114,7 @@ export default class Room {
   }
 
   _start () {
-    this.game = new Game(this.players, { rng: this.rng })
+    this.game = new Game(this.players, { rng: this.rng, targetScore: this.targetScore })
     this.game.startRound()
   }
 
@@ -129,6 +133,7 @@ export default class Room {
     const base = {
       roomId: this.id,
       capacity: this.capacity,
+      targetScore: this.targetScore,
       started: this.started,
       you: seatId,
       players: this.players.map(p => ({

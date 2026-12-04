@@ -1,6 +1,6 @@
 <script>
   import { EVENTS } from '../../../shared/events.js'
-  import { PLAYER_COUNTS } from '../../../shared/constants.js'
+  import { PLAYER_COUNTS, TARGET_SCORE, MIN_TARGET_SCORE, MAX_TARGET_SCORE } from '../../../shared/constants.js'
   import { request } from '../lib/connection.js'
   import { session } from '../lib/session.js'
 
@@ -9,9 +9,12 @@
   let name = $state('')
   let code = $state('')
   let error = $state('')
+  let goal = $state(TARGET_SCORE)
+
+  const goalOk = $derived(Number.isInteger(goal) && goal >= MIN_TARGET_SCORE && goal <= MAX_TARGET_SCORE)
 
   async function create (capacity) {
-    const res = await request(EVENTS.ROOM_CREATE, { capacity })
+    const res = await request(EVENTS.ROOM_CREATE, { capacity, targetScore: goal })
     if (!res.ok) return (error = res.error)
     code = res.roomId
     await join(res.roomId)
@@ -34,7 +37,7 @@
   <section class="panel flex flex-col gap-3" aria-labelledby="waiting-title">
     <h2 id="waiting-title">Aguardando jogadores</h2>
     <p>Código da sala: <strong class="font-mono text-lg">{view.roomId}</strong></p>
-    <p class="muted">{view.players.length} de {view.capacity}. O jogo começa sozinho quando a sala encher.</p>
+    <p class="muted">{view.players.length} de {view.capacity}. Meta: {view.targetScore} pontos. O jogo começa sozinho quando a sala encher.</p>
     <ol class="seats" aria-label="Jogadores na sala">
       {#each view.players as p (p.id)}
         <li aria-current={p.id === view.you ? 'true' : undefined}>{p.name}</li>
@@ -47,9 +50,17 @@
 
     <fieldset class="flex flex-col gap-2">
       <legend class="muted mb-2">Nova sala</legend>
+      <label class="flex flex-col gap-1 text-sm font-medium">
+        Pontos para vencer ({MIN_TARGET_SCORE} a {MAX_TARGET_SCORE})
+        <input
+          type="number" step="1" min={MIN_TARGET_SCORE} max={MAX_TARGET_SCORE}
+          class="w-28 rounded-xl border border-stone-300 px-3 py-2 text-base focus:border-emerald-600 focus:outline-none"
+          bind:value={goal}
+        />
+      </label>
       <div class="flex flex-wrap gap-2">
         {#each PLAYER_COUNTS as n (n)}
-          <button type="button" class="btn btn-primary" onclick={() => create(n)} disabled={!name.trim()}>
+          <button type="button" class="btn btn-primary" onclick={() => create(n)} disabled={!name.trim() || !goalOk}>
             Nova sala ({n} jogadores)
           </button>
         {/each}

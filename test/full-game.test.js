@@ -63,14 +63,15 @@ function assertRulesHold (count, { game, players, rounds }) {
 
   rounds.forEach((round, r) => {
     const label = `round ${r + 1}`
+    const start = r % count
 
     // See docs/RULES.md#turns-and-rounds
-    assert.equal(round.turns[0].seatId, seatIds[0], `${label} must start at seat 1`)
+    assert.equal(round.turns[0].seatId, seatIds[start], `${label} must start at the rotating seat`)
 
     // See docs/RULES.md#players-and-teams
     round.turns.forEach((t, k) => {
-      assert.equal(t.seatId, seatIds[k % count], `${label} turn ${k} out of order`)
-      assert.equal(t.team, TEAMS[k % 2], `${label} turn ${k} team`)
+      assert.equal(t.seatId, seatIds[(start + k) % count], `${label} turn ${k} out of order`)
+      assert.equal(t.team, TEAMS[(start + k) % 2], `${label} turn ${k} team`)
       assert.ok(t.handBefore > 0, `${label} turn ${k} played with an empty hand`)
     })
 
@@ -78,7 +79,11 @@ function assertRulesHold (count, { game, players, rounds }) {
     const playsExpected = DECK_SIZE - START_TABLE_SIZE
     assert.equal(round.turns.length, playsExpected, `${label} play count`)
     // See docs/RULES.md#turns-and-rounds
-    assert.equal(round.turns.at(-1).seatId, seatIds[(playsExpected - 1) % count], `${label} must end on the last seat`)
+    assert.equal(
+      round.turns.at(-1).seatId,
+      seatIds[(start + playsExpected - 1) % count],
+      `${label} must end on the seat before the starter`
+    )
 
     // See docs/RULES.md#leftover-table-cards
     assert.ok(round.summary, `${label} has no round summary`)

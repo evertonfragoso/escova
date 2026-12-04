@@ -1,10 +1,12 @@
 import { z } from 'zod'
-import { PLAYER_COUNTS, DECK_SIZE } from './constants.js'
+import { PLAYER_COUNTS, DECK_SIZE, TARGET_SCORE, MIN_TARGET_SCORE, MAX_TARGET_SCORE } from './constants.js'
 
 export { EVENTS } from './events.js'
 
 export const createRoomSchema = z.object({
-  capacity: z.union(PLAYER_COUNTS.map(n => z.literal(n)))
+  capacity: z.union(PLAYER_COUNTS.map(n => z.literal(n))),
+  targetScore: z.number().int().min(MIN_TARGET_SCORE).max(MAX_TARGET_SCORE).default(TARGET_SCORE)
+
 })
 
 export const joinRoomSchema = z.object({

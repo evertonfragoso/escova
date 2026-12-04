@@ -128,10 +128,10 @@ CHROME_PATH=/path/to/chromium npm run test:e2e    # browser tests (opt-in)
 These are settled. Details are in RULES.md and DECISIONS.md.
 
 - 2 or 4 players only. 4-player seats alternate teams A, B, A, B.
-- Each round starts at seat 1 and ends on the last seat.
+- Round 1 starts at seat 1. Each later round starts one seat after the previous starter, wrapping around. A rematch resets to seat 1.
 - Escova counts on the last play too. Only a discard on the last play is not an escova.
 - Leftover table cards go to the last capturer at the end of a round.
-- Target score 11. A tie at the target keeps the game going.
+- The target is chosen when the room is created: any integer 11 to 99, default 11. A tie at the target keeps the game going.
 - Lobby: a full room starts immediately, with no start button.
 - Captured piles are public. Hands are private.
 - Team points are split among players for the breakdown table. Rules for the split are in RULES.md#player-points.
@@ -164,7 +164,7 @@ Questions for the owner:
 
 - The old code used socket ids as player ids. That lost the seat on reconnect. Seats now have their own ids, and tokens are separate.
 - The old client was vanilla JS. It was replaced by Svelte and Vite.
-- Round start was originally seat-rotated. It is now seat 1 every round, per the owner.
+- Round start was originally seat-rotated. Then changed to seat 1 every round, per the owner. It was then reverted back to the original rule: rotating starter.
 - A bug found while testing: captures were capped at 3 table cards. The real limit is the deck size.
 - Two bugs found in the UI: the hand card did not count in the sum, and a round dialog appeared after the game dialog.
 

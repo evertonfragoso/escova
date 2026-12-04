@@ -13,9 +13,9 @@ Everything here is the game as it is coded. Where a rule was decided during deve
 
 - Seats play in fixed order: 1, 2, 3, 4, then back to 1. Teams alternate because the seats alternate teams, so each team plays once per cycle.
 - A player cannot play on another seat's turn, even a partner across the table.
-- Every round starts at seat 1.
+- Round 1 starts at seat 1. Each later round starts one seat after the previous starter, wrapping around. A rematch resets to seat 1.
 - A round is 36 plays: 40 cards, 4 on the table at the start, 3 in each hand, every hand card played once.
-- A 4-player round ends on player 4. A 2-player round ends on player 2.
+- A round ends on the seat before the starter.
 - A new round starts right after the previous one ends, unless the game is over.
 
 ## Dealing
@@ -69,7 +69,7 @@ Team points are split among the players of the team, so the players add up to th
 
 ## Winning the game
 
-- The target score is 11.
+- The target is chosen when the room is created: any integer 11 to 99, default 11.
 - A team wins when it reaches the target with a strict lead over the other team.
 - A tie at or above the target keeps the game going, round by round, until one team leads.
 

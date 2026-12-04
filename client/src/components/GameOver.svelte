@@ -1,6 +1,6 @@
 <script>
   import { EVENTS } from '../../../shared/events.js'
-  import { TEAMS, TARGET_SCORE } from '../../../shared/constants.js'
+  import { TEAMS } from '../../../shared/constants.js'
   import { request, leaveRoom } from '../lib/connection.js'
   import ScoreTable from './ScoreTable.svelte'
 
@@ -44,7 +44,7 @@
     {view.winner ? `Equipe ${view.winner} venceu o jogo!` : 'Fim de jogo'}
   </h2>
 
-  <p>Placar final (meta {TARGET_SCORE}): {TEAMS.map(t => `${t} ${view.scores[t]}`).join(' · ')}</p>
+  <p>Placar final (meta {view.targetScore}): {TEAMS.map(t => `${t} ${view.scores[t]}`).join(' · ')}</p>
 
   <ScoreTable caption="Pontuação individual do jogo" rows={totals} teamTotal={view.scores} />
 

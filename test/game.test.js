@@ -80,12 +80,12 @@ describe('Game setup', () => {
     assert.deepEqual(order, ['A', 'B', 'A', 'B'])
   })
 
-  test('every round starts with seat 1, not the seat after the last starter', () => {
-    const two = [new Player('a', 'A'), new Player('b', 'B')]
-    const game = new Game(two, { rng: seeded(5) })
-    for (let r = 0; r < 3 && !game.isOver; r++) {
+  test('each round starts one seat after the previous one, wrapping around', () => {
+    const four = [1, 2, 3, 4].map(i => new Player(`p${i}`, `P${i}`))
+    const game = new Game(four, { rng: seeded(5), targetScore: 99 })
+    for (let r = 0; r < 5 && !game.isOver; r++) {
       game.startRound()
-      assert.equal(game.round.currentPlayer.id, 'a')
+      assert.equal(game.round.currentPlayer.id, `p${(r % 4) + 1}`)
       while (!game.round.isOver) {
         const [cardId, ids] = findMove(game.round)
         game.play(game.round.currentPlayer.id, cardId, ids)

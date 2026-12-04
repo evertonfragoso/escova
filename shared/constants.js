@@ -5,7 +5,9 @@ export const PLAYER_COUNTS = Object.freeze([2, 4])
 export const TEAMS = Object.freeze(['A', 'B'])
 
 // Scoring
-export const TARGET_SCORE = 11
+export const TARGET_SCORE = 11 // default goal
+export const MIN_TARGET_SCORE = 11
+export const MAX_TARGET_SCORE = 99
 
 // Round
 export const HAND_SIZE = 3

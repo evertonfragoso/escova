@@ -3,7 +3,7 @@
   import CardView from './CardView.svelte'
   import DeckPile from './DeckPile.svelte'
   import { EVENTS } from '../../../shared/events.js'
-  import { TEAMS, TARGET_SCORE, TAKE_SUM } from '../../../shared/constants.js'
+  import { TEAMS, TAKE_SUM } from '../../../shared/constants.js'
   import { request } from '../lib/connection.js'
   import { selectionSum, canDiscard, canCapture, prune } from '../lib/view.js'
 
@@ -51,7 +51,7 @@
   {#each TEAMS as t (t)}
     <p class="text-lg"><strong>Equipe {t}:</strong> <span class="font-mono text-2xl font-bold">{view.scores[t]}</span></p>
   {/each}
-  <p class="muted">Meta: {TARGET_SCORE}</p>
+  <p class="muted">Meta: {view.targetScore}</p>
 </header>
 
 <ol class="seat-grid" aria-label="Jogadores">

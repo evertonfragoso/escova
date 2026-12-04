@@ -54,7 +54,7 @@ describe('Room', () => {
     assert.throws(() => room.play('p1', 'K-clubs'), /not started/)
   })
 
-  test('each new round starts with seat p1 after a round ends', () => {
+  test('each new round starts with the next seat after a round ends', () => {
     const room = new Room('r', 2, { rng: seeded(7) })
     room.join('A', 's1')
     room.join('B', 's2')
@@ -63,7 +63,7 @@ describe('Room', () => {
       const p = room.game.round.currentPlayer
       room.play(p.id, p.hand[0].id, [])
     }
-    assert.equal(room.game.round.currentPlayer.id, 'p1')
+    assert.equal(room.game.round.currentPlayer.id, 'p2')
     assert.equal(room.game.round.isOver, false)
   })
 
@@ -106,6 +106,16 @@ describe('Room', () => {
     room.reconnect(token, 's7')
     const handAfter = room.stateFor('p1').round.players.find(p => p.id === 'p1').hand.map(c => c.id)
     assert.deepEqual(handAfter, handBefore)
+  })
+
+  test('custom target score reaches the game and the state; out of range is rejected', () => {
+    const room = new Room('r', 2, { rng: seeded(1), targetScore: 21 })
+    room.join('A', 's1')
+    room.join('B', 's2')
+    assert.equal(room.game.targetScore, 21)
+    assert.equal(room.stateFor('p1').targetScore, 21)
+    assert.throws(() => new Room('r', 2, { targetScore: 10 }), /Target score/)
+    assert.throws(() => new Room('r', 2, { targetScore: 100 }), /Target score/)
   })
 })
 

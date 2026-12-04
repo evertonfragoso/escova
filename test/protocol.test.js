@@ -5,7 +5,9 @@ import { PLAYER_COUNTS, DECK_SIZE } from '../shared/constants.js'
 
 describe('protocol schemas use shared constants', () => {
   test('room capacity accepts exactly PLAYER_COUNTS', () => {
-    for (const n of PLAYER_COUNTS) assert.equal(createRoomSchema.safeParse({ capacity: n }).success, true)
+    for (const n of PLAYER_COUNTS) {
+      assert.equal(createRoomSchema.safeParse({ capacity: n }).success, true)
+    }
     assert.equal(createRoomSchema.safeParse({ capacity: 3 }).success, false)
   })
 
@@ -17,5 +19,15 @@ describe('protocol schemas use shared constants', () => {
   test('play rejects more table cards than the deck holds', () => {
     const ids = Array.from({ length: DECK_SIZE + 1 }, (_, i) => `r${i}-clubs`)
     assert.equal(playSchema.safeParse({ cardId: 'Q-clubs', tableCardIds: ids }).success, false)
+  })
+
+  test('targetScore: default 11, integers 11 to 99 only', () => {
+    assert.equal(createRoomSchema.parse({ capacity: 2 }).targetScore, 11)
+    for (const ok of [11, 15, 99]) {
+      assert.equal(createRoomSchema.safeParse({ capacity: 2, targetScore: ok }).success, true)
+    }
+    for (const bad of [10, 100, 12.5, '15']) {
+      assert.equal(createRoomSchema.safeParse({ capacity: 2, targetScore: bad }).success, false)
+    }
   })
 })

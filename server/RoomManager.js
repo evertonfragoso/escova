@@ -11,8 +11,8 @@ export default class RoomManager {
     this.timers = new Map()
   }
 
-  create (capacity) {
-    const room = new Room(this.newId(), capacity, { rng: this.rng })
+  create (capacity, { targetScore } = {}) {
+    const room = new Room(this.newId(), capacity, { rng: this.rng, targetScore })
     this.rooms.set(room.id, room)
     return room
   }

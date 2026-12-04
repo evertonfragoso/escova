@@ -29,8 +29,10 @@ export default class Game {
     if (this.round && !this.round.isOver) throw new Error('Current round is still in progress')
 
     this.players.forEach(p => p.reset())
+    // See docs/RULES.md#turns-and-rounds
     this.round = new Round(this.players, {
-      deck: new Deck(null, this.rng).shuffle()
+      deck: new Deck(null, this.rng).shuffle(),
+      startingIndex: this.history.length % this.players.length
     })
     return this.round
   }
