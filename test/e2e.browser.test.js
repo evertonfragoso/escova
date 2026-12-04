@@ -80,6 +80,10 @@ test('2 players: join, play, reload and reconnect with no 404 or JS errors', { s
   assert.notEqual(await onTurn.locator('output.sum').textContent(), 'Soma: 0')
   await onTurn.getByRole('button', { name: 'Descartar' }).click()
 
+  // Wait for the server state that includes the discard. Table and hand arrive
+  // in the same message, so a 5th table card means A's hand is already updated.
+  await a.locator('.table-cards .card').nth(4).waitFor({ timeout: 10_000 })
+
   // A reloads: the same seat and hand come back
   const handBefore = await a.locator('.hand-area .card').count()
   await a.reload()
@@ -100,18 +104,21 @@ test('2 players: a full round of discards ends with the round-over dialog', { sk
   assert.ok(await a.locator('.pile .card.back').count() >= 1, 'deck pile is shown')
 
   // 36 plays end a round. Discards never capture, so the round ends with 0 points each
-  let plays = 0
-  while (plays < 40) {
+  const PLAYS = 36
+  for (let plays = 0; plays < PLAYS; plays++) {
     const dialogOpen = await a.locator('dialog[open]').count() + await b.locator('dialog[open]').count()
-    if (dialogOpen) break
+    assert.equal(dialogOpen, 0, `round ended early, after ${plays} plays`)
+
     const onTurn = await pageOnTurn([a, b])
     await onTurn.locator('.hand-area .card').first().click()
     await onTurn.getByRole('button', { name: 'Descartar' }).click()
-    plays++
-    await new Promise(resolve => setTimeout(resolve, 100))
+
+    // The ack comes after the state broadcast; the client clears the selection on ack.
+    // True after every play, including the last one (where the same seat is up again).
+    await onTurn.locator('button:disabled', { hasText: 'Descartar' }).waitFor()
   }
 
-  const page = (await a.locator('dialog[open]').count()) ? a : b
+  const page = a
   const title = page.locator('dialog[open] h2')
   await title.waitFor({ timeout: 10_000 })
   assert.match(await title.textContent(), /Fim da rodada/)
@@ -120,7 +127,6 @@ test('2 players: a full round of discards ends with the round-over dialog', { sk
   const view = page.viewportSize()
   assert.ok(Math.abs(box.x + box.width / 2 - view.width / 2) < 4, 'dialog is not horizontally centred')
   assert.ok(Math.abs(box.y + box.height / 2 - view.height / 2) < 4, 'dialog is not vertically centred')
-  assert.equal(plays, 36, 'a round is 36 plays')
 
   // 2-player round dialog lists the two players by name, with no team totals
   const names = await page.locator('dialog[open] tbody th').allTextContents()
