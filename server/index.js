@@ -6,8 +6,15 @@ import { Server } from 'socket.io'
 import RoomManager from './RoomManager.js'
 import { config } from './config.js'
 import {
-  EVENTS, createRoomSchema, joinRoomSchema, reconnectSchema, rematchSchema, playSchema
+  EVENTS,
+  createRoomSchema,
+  joinRoomSchema,
+  reconnectSchema,
+  rematchSchema,
+  playSchema
 } from '../shared/protocol.js'
+
+const LOBBY = 'lobby:public'
 
 // Validates the payload, then calls fn. Always answers the ack. See docs/DECISIONS.md#payloads-are-validated
 function handler (schema, fn) {
@@ -30,6 +37,7 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
   app.use(express.static(dist))
   const server = http.createServer(app)
   const io = new Server(server)
+  rooms.onChange = () => io.to(LOBBY).emit(EVENTS.ROOMS_PUBLIC, rooms.listPublic())
 
   // See docs/DECISIONS.md#each-seat-gets-its-own-view
   function broadcastState (room) {
@@ -46,6 +54,7 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
   }
 
   function bindSocket (socket, room, seatId) {
+    socket.leave(LOBBY)
     socket.data.roomId = room.id
     socket.data.seatId = seatId
     socket.join(room.id)
@@ -54,8 +63,11 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
   }
 
   io.on('connection', socket => {
-    socket.on(EVENTS.ROOM_CREATE, handler(createRoomSchema, ({ capacity, targetScore }) => {
-      const room = rooms.create(capacity, { targetScore })
+    socket.join(LOBBY)
+    socket.emit(EVENTS.ROOMS_PUBLIC, rooms.listPublic())
+
+    socket.on(EVENTS.ROOM_CREATE, handler(createRoomSchema, ({ capacity, targetScore, visibility }) => {
+      const room = rooms.create(capacity, { targetScore, visibility })
       return { roomId: room.id }
     }))
 
@@ -84,7 +96,7 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
 
     socket.on(EVENTS.ROOM_LEAVE, handler(null, () => {
       const { room, seatId } = session(socket)
-      room.leaveFinished(seatId)
+      room.leave(seatId)
       socket.leave(room.id)
       socket.data.roomId = null
       socket.data.seatId = null

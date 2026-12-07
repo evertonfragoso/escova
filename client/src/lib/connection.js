@@ -9,6 +9,10 @@ export const roundSummary = writable(null)
 
 export const socket = io()
 
+export const publicRooms = writable([])
+
+socket.on(EVENTS.ROOMS_PUBLIC, list => publicRooms.set(list))
+
 socket.on(EVENTS.ROOM_STATE, state => roomState.set(state))
 // See docs/DECISIONS.md#game-over-is-one-dialog-not-two
 socket.on(EVENTS.ROUND_OVER, summary => {

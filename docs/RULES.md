@@ -77,6 +77,7 @@ Team points are split among the players of the team, so the players add up to th
 
 - A room is for 2 or 4 players.
 - When the room is full, the game starts immediately. The creator does not press a start button.
+- A room is public or private, chosen when it is created (default private). A public room is listed while it is an open lobby, and a private room is joined only with its code. A player can leave a lobby. A room with no players is removed at once.
 
 ## Disconnects
 

@@ -3,18 +3,23 @@ import Room from './Room.js'
 import { config } from './config.js'
 
 export default class RoomManager {
-  constructor ({ rng = Math.random, newId = () => randomUUID().slice(0, 8), graceMs = config.roomGraceMs } = {}) {
+  constructor ({ rng = Math.random, newId = () => randomUUID().slice(0, 8), graceMs = config.roomGraceMs, onChange = () => {} } = {}) {
     this.rng = rng
     this.newId = newId
     this.graceMs = graceMs
     this.rooms = new Map()
     this.timers = new Map()
+    this.onChange = onChange
   }
 
-  create (capacity, { targetScore } = {}) {
-    const room = new Room(this.newId(), capacity, { rng: this.rng, targetScore })
+  create (capacity, { targetScore, visibility } = {}) {
+    const room = new Room(this.newId(), capacity, { rng: this.rng, targetScore , visibility})
     this.rooms.set(room.id, room)
     return room
+  }
+
+  listPublic () {
+    return [...this.rooms.values()].filter(r => r.isListed).map(r => r.summary())
   }
 
   get (roomId) {
@@ -31,6 +36,11 @@ export default class RoomManager {
 
   // Call after every connect or disconnect in a room
   refresh (room) {
+    this._reconcile(room)
+    this.onChange()
+  }
+
+  _reconcile (room) {
     if (!this.rooms.has(room.id)) return
 
     if (room.connectedCount > 0) {

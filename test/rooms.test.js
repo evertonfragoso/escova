@@ -117,6 +117,10 @@ describe('Room', () => {
     assert.throws(() => new Room('r', 2, { targetScore: 10 }), /Target score/)
     assert.throws(() => new Room('r', 2, { targetScore: 100 }), /Target score/)
   })
+
+  test('rejects an unknown visibility', () => {
+    assert.throws(() => new Room('r', 2, { visibility: 'secret' }), /Visibility/)
+  })
 })
 
 describe('RoomManager', () => {
@@ -159,5 +163,35 @@ describe('RoomManager', () => {
     rooms.refresh(room)
     await sleep(100)
     assert.equal(rooms.get('g2'), room)
+  })
+
+  test('public list holds only open public lobbies with players', () => {
+    let n = 0
+    const rooms = new RoomManager({ newId: () => `r${n++}` })
+    const pub = rooms.create(2, { visibility: 'public' })
+    const priv = rooms.create(2)
+    assert.equal(priv.visibility, 'private')
+    assert.deepEqual(rooms.listPublic(), [], 'empty room is not listed')
+    pub.join('A', 's1')
+    priv.join('B', 's2')
+    assert.deepEqual(rooms.listPublic().map(r => r.id), ['r0'])
+    pub.join('C', 's3') // full, so the game starts
+    assert.deepEqual(rooms.listPublic(), [])
+  })
+
+  test('the last player leaving a lobby removes the room right away', () => {
+    const rooms = new RoomManager({ newId: () => 'x' })
+    const room = rooms.create(4)
+    const { seatId } = room.join('A', 's1')
+    room.leave(seatId)
+    rooms.refresh(room)
+    assert.throws(() => rooms.get('x'), /not found/)
+  })
+
+  test('onChange fires on refresh', () => {
+    let calls = 0
+    const rooms = new RoomManager({ newId: () => 'y', onChange: () => calls++ })
+    rooms.refresh(rooms.create(2))
+    assert.equal(calls, 1)
   })
 })

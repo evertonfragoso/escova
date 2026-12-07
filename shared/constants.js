@@ -4,6 +4,10 @@
 export const PLAYER_COUNTS = Object.freeze([2, 4])
 export const TEAMS = Object.freeze(['A', 'B'])
 
+// Rooms
+export const VISIBILITY = Object.freeze({ PUBLIC: 'public', PRIVATE: 'private' })
+export const VISIBILITIES = Object.freeze(Object.values(VISIBILITY))
+
 // Scoring
 export const TARGET_SCORE = 11 // default goal
 export const MIN_TARGET_SCORE = 11

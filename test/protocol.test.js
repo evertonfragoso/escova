@@ -30,4 +30,10 @@ describe('protocol schemas use shared constants', () => {
       assert.equal(createRoomSchema.safeParse({ capacity: 2, targetScore: bad }).success, false)
     }
   })
+
+  test('visibility: defaults to private, accepts public or private only', () => {
+    assert.equal(createRoomSchema.parse({ capacity: 2 }).visibility, 'private')
+    assert.equal(createRoomSchema.safeParse({ capacity: 2, visibility: 'public' }).success, true)
+    assert.equal(createRoomSchema.safeParse({ capacity: 2, visibility: 'secret' }).success, false)
+  })
 })

@@ -1,7 +1,13 @@
 <script>
   import { EVENTS } from '../../../shared/events.js'
-  import { PLAYER_COUNTS, TARGET_SCORE, MIN_TARGET_SCORE, MAX_TARGET_SCORE } from '../../../shared/constants.js'
-  import { request } from '../lib/connection.js'
+  import {
+    MAX_TARGET_SCORE,
+    MIN_TARGET_SCORE,
+    PLAYER_COUNTS,
+    TARGET_SCORE,
+    VISIBILITY
+  } from '../../../shared/constants.js'
+  import { request, publicRooms, leaveRoom } from '../lib/connection.js'
   import { session } from '../lib/session.js'
 
   let { view = null } = $props()
@@ -11,13 +17,20 @@
   let error = $state('')
   let goal = $state(TARGET_SCORE)
 
+  let visibility = $state(VISIBILITY.PRIVATE)
+
   const goalOk = $derived(Number.isInteger(goal) && goal >= MIN_TARGET_SCORE && goal <= MAX_TARGET_SCORE)
 
   async function create (capacity) {
-    const res = await request(EVENTS.ROOM_CREATE, { capacity, targetScore: goal })
+    const res = await request(EVENTS.ROOM_CREATE, { capacity, targetScore: goal, visibility })
     if (!res.ok) return (error = res.error)
     code = res.roomId
     await join(res.roomId)
+  }
+
+  async function leave () {
+    const res = await leaveRoom()
+    if (!res.ok) error = res.error
   }
 
   async function join (roomId) {
@@ -39,6 +52,8 @@
     <p>Código da sala: <strong class="font-mono text-lg">{view.roomId}</strong></p>
     <p class="muted">{view.players.length} de {view.capacity}. Meta: {view.targetScore} pontos. O jogo começa sozinho quando a sala encher.</p>
     <ol class="seats" aria-label="Jogadores na sala">
+    <div><button type="button" class="btn" onclick={leave}>Sair da sala</button></div>
+    <p class="error" role="alert">{error}</p>
       {#each view.players as p (p.id)}
         <li aria-current={p.id === view.you ? 'true' : undefined}>{p.name}</li>
       {/each}
@@ -58,6 +73,16 @@
           bind:value={goal}
         />
       </label>
+
+      <div class="flex flex-wrap gap-4 text-sm" role="radiogroup" aria-label="Visibilidade">
+        {#each [[VISIBILITY.PRIVATE, 'Privada (só com o código)'], [VISIBILITY.PUBLIC, 'Pública (aparece na lista)']] as [value, label] (value)}
+          <label class="flex items-center gap-2">
+            <input type="radio" name="visibility" {value} bind:group={visibility} class="accent-emerald-700" />
+            {label}
+          </label>
+        {/each}
+      </div>
+
       <div class="flex flex-wrap gap-2">
         {#each PLAYER_COUNTS as n (n)}
           <button type="button" class="btn btn-primary" onclick={() => create(n)} disabled={!name.trim() || !goalOk}>
@@ -79,6 +104,7 @@
           bind:value={name}
         />
       </label>
+
       <label class="flex flex-col gap-1 text-sm font-medium">
         Código da sala
         <input
@@ -90,6 +116,22 @@
       </label>
       <button type="submit" class="btn" disabled={!name.trim() || !code.trim()}>Entrar</button>
     </form>
+
+    <section class="flex flex-col gap-2" aria-labelledby="public-rooms-title">
+      <h3 id="public-rooms-title">Salas públicas</h3>
+      {#if $publicRooms.length}
+        <ul class="m-0 flex list-none flex-col gap-2 p-0">
+          {#each $publicRooms as r (r.id)}
+            <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-300 px-3 py-2 text-sm">
+              <span><strong>{r.host}</strong> · {r.players}/{r.capacity} jogadores · meta {r.targetScore}</span>
+              <button type="button" class="btn" disabled={!name.trim()} onclick={() => join(r.id)}>Participar</button>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="muted">Nenhuma sala pública no momento.</p>
+      {/if}
+    </section>
 
     <p class="error" role="alert">{error}</p>
   </section>

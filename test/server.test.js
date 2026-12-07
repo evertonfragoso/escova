@@ -24,7 +24,9 @@ after(() => {
 // Records the latest state each socket received, so no broadcast can be missed
 function client () {
   const s = connect(url, { transports: ['websocket'], forceNew: true })
+  s.rooms = []
   s.latest = null
+  s.on(EVENTS.ROOMS_PUBLIC, l => { s.rooms = l })
   s.on(EVENTS.ROOM_STATE, st => { s.latest = st })
   clients.push(s)
   return new Promise(resolve => s.on('connect', () => resolve(s)))
@@ -117,5 +119,18 @@ describe('socket server', () => {
     const res = await emit(b, EVENTS.ROOM_RECONNECT, { roomId, token: 'not-a-real-token' })
     assert.equal(res.ok, false)
     assert.match(res.error, /Unknown player token/)
+  })
+
+  test('a public room is listed to idle sockets and unlisted once the game starts', async () => {
+    const host = await client()
+    const watcher = await client()
+    const { roomId } = await emit(host, EVENTS.ROOM_CREATE, { capacity: 2, visibility: 'public' })
+    await emit(host, EVENTS.ROOM_JOIN, { roomId, name: 'Host' })
+    await waitFor(() => watcher.rooms.some(r => r.id === roomId))
+    assert.equal(watcher.rooms.find(r => r.id === roomId).host, 'Host')
+
+    const guest = await client()
+    await emit(guest, EVENTS.ROOM_JOIN, { roomId, name: 'Guest' })
+    await waitFor(() => !watcher.rooms.some(r => r.id === roomId))
   })
 })

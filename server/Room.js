@@ -1,14 +1,27 @@
 import { randomUUID } from 'node:crypto'
 import Game from '../shared/engine/Game.js'
 import Player from '../shared/engine/Player.js'
-import { PLAYER_COUNTS, TARGET_SCORE, MIN_TARGET_SCORE, MAX_TARGET_SCORE } from '../shared/constants.js'
+import {
+  MAX_TARGET_SCORE,
+  MIN_TARGET_SCORE,
+  PLAYER_COUNTS,
+  TARGET_SCORE,
+  VISIBILITY,
+  VISIBILITIES
+} from '../shared/constants.js'
 
 export default class Room {
-  constructor (id, capacity, { rng = Math.random, targetScore = TARGET_SCORE } = {}) {
-    if (!PLAYER_COUNTS.includes(capacity)) throw new Error(`Room capacity must be ${PLAYER_COUNTS.join(' or ')}`)
-    if (!Number.isInteger(targetScore) || targetScore < MIN_TARGET_SCORE || targetScore > MAX_TARGET_SCORE) {
+  constructor (id, capacity, { rng = Math.random, targetScore = TARGET_SCORE, visibility = VISIBILITY.PRIVATE } = {}) {
+    if (!this._isValidPlayerCount(capacity))
+      throw new Error(`Room capacity must be ${PLAYER_COUNTS.join(' or ')}`)
+
+    if (!this._isValidTargetScore(targetScore))
       throw new Error(`Target score must be ${MIN_TARGET_SCORE} to ${MAX_TARGET_SCORE}`)
-    }
+
+    if (!this._isValidVisibility(visibility))
+      throw new Error(`Visibility must be ${VISIBILITIES.join(' or ')}`)
+
+    this.visibility = visibility
     this.targetScore = targetScore
     this.id = id
     this.capacity = capacity
@@ -19,6 +32,37 @@ export default class Room {
     this.tokens = new Map() // secret token -> seat id
     this.sockets = new Map() // seat id -> live socket id (absent = disconnected)
     this.rematchVotes = new Map() // seat id -> swap vote after the game. See docs/RULES.md#after-the-game
+  }
+
+  _isValidPlayerCount (capacity) {
+    return PLAYER_COUNTS.includes(capacity)
+  }
+
+  _isValidTargetScore (targetScore) {
+    return (
+      Number.isInteger(targetScore) &&
+      targetScore >= MIN_TARGET_SCORE &&
+      targetScore <= MAX_TARGET_SCORE
+    )
+  }
+
+  _isValidVisibility(visibility) {
+    return VISIBILITIES.includes(visibility)
+  }
+
+  // Shown in the public list only while someone can still join
+  get isListed () {
+    return this.visibility === VISIBILITY.PUBLIC && !this.started && !this.isFull && this.players.length > 0
+  }
+
+  summary () {
+    return {
+      id: this.id,
+      capacity: this.capacity,
+      targetScore: this.targetScore,
+      players: this.players.length,
+      host: this.players[0].name
+    }
   }
 
   get isFull () {
@@ -81,6 +125,12 @@ export default class Room {
     this.sockets.delete(seatId)
   }
 
+  // Lobby: just free the seat. Finished game: see leaveFinished.
+  leave (seatId) {
+    if (this.started) return this.leaveFinished(seatId)
+    this.removePlayer(seatId)
+  }
+
   // See docs/RULES.md#after-the-game
   leaveFinished (seatId) {
     if (!this.game?.isOver) throw new Error('Can only leave a finished game')
@@ -136,6 +186,7 @@ export default class Room {
       targetScore: this.targetScore,
       started: this.started,
       you: seatId,
+      visibility: this.visibility,
       players: this.players.map(p => ({
         ...p.toPublicJSON(),
         connected: this.sockets.has(p.id)

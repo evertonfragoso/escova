@@ -66,6 +66,10 @@ A prop named `state` clashed with the `$state` rune and crashed the lobby. Props
 
 The live sum adds the played hand card to the selected table cards, because a capture is the played card plus the table cards.
 
+## Public rooms are pushed through a lobby channel
+
+Idle sockets sit in a `lobby:public` channel. `RoomManager.refresh` already runs on every join, leave and disconnect, so it is the single place that publishes the list. There is no polling and no extra client event.
+
 ## Tests
 
 - Unit tests run on Node's test runner and need no browser.
