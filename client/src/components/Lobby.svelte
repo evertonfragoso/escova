@@ -52,12 +52,12 @@
     <p>Código da sala: <strong class="font-mono text-lg">{view.roomId}</strong></p>
     <p class="muted">{view.players.length} de {view.capacity}. Meta: {view.targetScore} pontos. O jogo começa sozinho quando a sala encher.</p>
     <ol class="seats" aria-label="Jogadores na sala">
-    <div><button type="button" class="btn" onclick={leave}>Sair da sala</button></div>
-    <p class="error" role="alert">{error}</p>
       {#each view.players as p (p.id)}
         <li aria-current={p.id === view.you ? 'true' : undefined}>{p.name}</li>
       {/each}
     </ol>
+    <div><button type="button" class="btn" onclick={leave}>Sair da sala</button></div>
+    <p class="error" role="alert">{error}</p>
   </section>
 {:else}
   <section class="panel flex flex-col gap-5" aria-labelledby="lobby-title">

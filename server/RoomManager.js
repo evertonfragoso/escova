@@ -13,7 +13,7 @@ export default class RoomManager {
   }
 
   create (capacity, { targetScore, visibility } = {}) {
-    const room = new Room(this.newId(), capacity, { rng: this.rng, targetScore , visibility})
+    const room = new Room(this.newId(), capacity, { rng: this.rng, targetScore, visibility })
     this.rooms.set(room.id, room)
     return room
   }
@@ -50,8 +50,8 @@ export default class RoomManager {
     }
 
     // See docs/DECISIONS.md#room-cleanup
-    if (!room.started) {
-      if (room.players.length === 0) this.remove(room.id)
+    if (room.isLobby) {
+      if (room.isEmpty) this.remove(room.id)
       return
     }
 

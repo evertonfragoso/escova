@@ -11,15 +11,14 @@ import {
 } from '../shared/constants.js'
 
 export default class Room {
+  static _isValidPlayerCount (n) { return PLAYER_COUNTS.includes(n) }
+  static _isValidTargetScore (n) { return (Number.isInteger(n) && n >= MIN_TARGET_SCORE && n <= MAX_TARGET_SCORE) }
+  static _isValidVisibility (v) { return VISIBILITIES.includes(v) }
+
   constructor (id, capacity, { rng = Math.random, targetScore = TARGET_SCORE, visibility = VISIBILITY.PRIVATE } = {}) {
-    if (!this._isValidPlayerCount(capacity))
-      throw new Error(`Room capacity must be ${PLAYER_COUNTS.join(' or ')}`)
-
-    if (!this._isValidTargetScore(targetScore))
-      throw new Error(`Target score must be ${MIN_TARGET_SCORE} to ${MAX_TARGET_SCORE}`)
-
-    if (!this._isValidVisibility(visibility))
-      throw new Error(`Visibility must be ${VISIBILITIES.join(' or ')}`)
+    if (!Room._isValidPlayerCount(capacity)) throw new Error(`Room capacity must be ${PLAYER_COUNTS.join(' or ')}`)
+    if (!Room._isValidTargetScore(targetScore)) throw new Error(`Target score must be ${MIN_TARGET_SCORE} to ${MAX_TARGET_SCORE}`)
+    if (!Room._isValidVisibility(visibility)) throw new Error(`Visibility must be ${VISIBILITIES.join(' or ')}`)
 
     this.visibility = visibility
     this.targetScore = targetScore
@@ -34,26 +33,12 @@ export default class Room {
     this.rematchVotes = new Map() // seat id -> swap vote after the game. See docs/RULES.md#after-the-game
   }
 
-  _isValidPlayerCount (capacity) {
-    return PLAYER_COUNTS.includes(capacity)
-  }
-
-  _isValidTargetScore (targetScore) {
-    return (
-      Number.isInteger(targetScore) &&
-      targetScore >= MIN_TARGET_SCORE &&
-      targetScore <= MAX_TARGET_SCORE
-    )
-  }
-
-  _isValidVisibility(visibility) {
-    return VISIBILITIES.includes(visibility)
-  }
+  get isEmpty () { return this.players.length === 0 }
+  get isPublic () { return this.visibility === VISIBILITY.PUBLIC }
+  get isLobby () { return !this.started }
 
   // Shown in the public list only while someone can still join
-  get isListed () {
-    return this.visibility === VISIBILITY.PUBLIC && !this.started && !this.isFull && this.players.length > 0
-  }
+  get isListed () { return this.isPublic && this.isLobby && !this.isFull && !this.isEmpty }
 
   summary () {
     return {
@@ -65,17 +50,11 @@ export default class Room {
     }
   }
 
-  get isFull () {
-    return this.players.length === this.capacity
-  }
+  get isFull () { return this.players.length === this.capacity }
 
-  get started () {
-    return this.game !== null
-  }
+  get started () { return this.game !== null }
 
-  get connectedCount () {
-    return this.sockets.size
-  }
+  get connectedCount () { return this.sockets.size }
 
   // See docs/RULES.md#players-and-teams
   join (name, socketId) {
@@ -112,9 +91,7 @@ export default class Room {
     return null
   }
 
-  socketIdOf (seatId) {
-    return this.sockets.get(seatId)
-  }
+  socketIdOf (seatId) { return this.sockets.get(seatId) }
 
   // Removes a seat and its token. Used for lobby leaves and for leaving a finished game.
   removePlayer (seatId) {

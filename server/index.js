@@ -100,6 +100,7 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
       socket.leave(room.id)
       socket.data.roomId = null
       socket.data.seatId = null
+      socket.join(LOBBY)
       rooms.refresh(room)
       broadcastState(room)
       return {}
