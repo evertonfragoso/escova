@@ -1,0 +1,350 @@
+{
+  ".claude/settings.json": {
+    "mtime": 1796270432.57826,
+    "seen": 1796456515.702037,
+    "ast_hash": "fb1a5ca4485651d5c6aba0eae57bada5",
+    "semantic_hash": ""
+  },
+  "client/src/App.svelte": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.7020457,
+    "ast_hash": "3a3b20ee8d758fe62936248cd5c8d554",
+    "semantic_hash": ""
+  },
+  "client/src/components/Board.svelte": {
+    "mtime": 1796370746.890124,
+    "seen": 1796456515.702051,
+    "ast_hash": "d18a276195d67a6a1dcfff5190dca60f",
+    "semantic_hash": ""
+  },
+  "client/src/components/CardView.svelte": {
+    "mtime": 1796214714.0,
+    "seen": 1796456515.7020552,
+    "ast_hash": "98f2ffe40a646c54aba42814ea662e24",
+    "semantic_hash": ""
+  },
+  "client/src/components/DeckPile.svelte": {
+    "mtime": 1796214707.0,
+    "seen": 1796456515.7020595,
+    "ast_hash": "652ee4229649a27b19e69ea727d395fa",
+    "semantic_hash": ""
+  },
+  "client/src/components/GameOver.svelte": {
+    "mtime": 1796370804.5776997,
+    "seen": 1796456515.7020638,
+    "ast_hash": "801d895e6eb36984dfb4e9c91bbac1f3",
+    "semantic_hash": ""
+  },
+  "client/src/components/Lobby.svelte": {
+    "mtime": 1796375533.6443508,
+    "seen": 1796456515.7020683,
+    "ast_hash": "d7ee5e359aa8385086eeb50856890459",
+    "semantic_hash": ""
+  },
+  "client/src/components/RoundOver.svelte": {
+    "mtime": 1796214707.0,
+    "seen": 1796456515.7020726,
+    "ast_hash": "8b9bcd8a78b1b6bc60d5a50bc76663f9",
+    "semantic_hash": ""
+  },
+  "client/src/components/ScoreTable.svelte": {
+    "mtime": 1796214707.0,
+    "seen": 1796456515.702077,
+    "ast_hash": "01ea70c3c75dcccd814788adbca7ee8b",
+    "semantic_hash": ""
+  },
+  "client/src/lib/connection.js": {
+    "mtime": 1796214714.0,
+    "seen": 1796456515.702081,
+    "ast_hash": "b0fae361af08f962e1d02727f4fb3983",
+    "semantic_hash": ""
+  },
+  "client/src/lib/session.js": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.7020855,
+    "ast_hash": "18668b1a172889848fcf621b349ce96a",
+    "semantic_hash": ""
+  },
+  "client/src/lib/view.js": {
+    "mtime": 1796214714.0,
+    "seen": 1796456515.70209,
+    "ast_hash": "7f0ab82793a74f36869aa99c3fcecbbf",
+    "semantic_hash": ""
+  },
+  "client/src/main.js": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.702094,
+    "ast_hash": "51f91be1043ff2288ec1b107a761beaa",
+    "semantic_hash": ""
+  },
+  "client/src/styles/app.css": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.7020984,
+    "ast_hash": "db02c67b3949ec21dd59abd3dad38aa5",
+    "semantic_hash": ""
+  },
+  "eslint.config.mjs": {
+    "mtime": 1796311809.2657092,
+    "seen": 1796456515.702103,
+    "ast_hash": "14259466f40ef98a43a8146c9e6f73cc",
+    "semantic_hash": ""
+  },
+  "package.json": {
+    "mtime": 1796336314.986102,
+    "seen": 1796456515.702107,
+    "ast_hash": "d7f1d0a0062e045c153a90b54c2f5c99",
+    "semantic_hash": ""
+  },
+  "server/Room.js": {
+    "mtime": 1796372138.1698596,
+    "seen": 1796456515.7021115,
+    "ast_hash": "d0bc197b4e73ac86a51d8185e1988396",
+    "semantic_hash": ""
+  },
+  "server/RoomManager.js": {
+    "mtime": 1796370524.67086,
+    "seen": 1796456515.7021155,
+    "ast_hash": "c58889b04ffaa9ab94a6e9a96673fa01",
+    "semantic_hash": ""
+  },
+  "server/config.js": {
+    "mtime": 1796214707.0,
+    "seen": 1796456515.7021198,
+    "ast_hash": "cea0c2a87a95d16a4de95135033ab4eb",
+    "semantic_hash": ""
+  },
+  "server/index.js": {
+    "mtime": 1796370605.9176462,
+    "seen": 1796456515.702124,
+    "ast_hash": "169157ed460518993e6be53c3d6da17d",
+    "semantic_hash": ""
+  },
+  "shared/constants.js": {
+    "mtime": 1796372378.68558,
+    "seen": 1796456515.7021284,
+    "ast_hash": "0573126ee26101d7814231eb5ab44b95",
+    "semantic_hash": ""
+  },
+  "shared/engine/Card.js": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.7021327,
+    "ast_hash": "2dd1abf11af615544ab94981ea0523eb",
+    "semantic_hash": ""
+  },
+  "shared/engine/Deck.js": {
+    "mtime": 1796214707.0,
+    "seen": 1796456515.7021372,
+    "ast_hash": "b0e6a684524174c1a9bab55d348e39d8",
+    "semantic_hash": ""
+  },
+  "shared/engine/Game.js": {
+    "mtime": 1796370664.1965063,
+    "seen": 1796456515.7021415,
+    "ast_hash": "8714b936c4d510222f651bfd1ed020fd",
+    "semantic_hash": ""
+  },
+  "shared/engine/Player.js": {
+    "mtime": 1796214707.0,
+    "seen": 1796456515.702146,
+    "ast_hash": "c739e281266a9fb478e700655db400fc",
+    "semantic_hash": ""
+  },
+  "shared/engine/Round.js": {
+    "mtime": 1796214707.0,
+    "seen": 1796456515.7021503,
+    "ast_hash": "478f344f2d1529cac33d7f2d380df8f0",
+    "semantic_hash": ""
+  },
+  "shared/engine/rules.js": {
+    "mtime": 1796214707.0,
+    "seen": 1796456515.7021546,
+    "ast_hash": "4a6cd76407f40665eb99fcc50e69a885",
+    "semantic_hash": ""
+  },
+  "shared/engine/scoring.js": {
+    "mtime": 1796214707.0,
+    "seen": 1796456515.7021592,
+    "ast_hash": "563a2bf399f8895dd4be1ed17ee41247",
+    "semantic_hash": ""
+  },
+  "shared/events.js": {
+    "mtime": 1796214707.0,
+    "seen": 1796456515.7021632,
+    "ast_hash": "acb1384a768c330954240687ba27e934",
+    "semantic_hash": ""
+  },
+  "shared/protocol.js": {
+    "mtime": 1796370301.1515589,
+    "seen": 1796456515.7021675,
+    "ast_hash": "2e9a2d62c61fea7d410bf99b1c3d7c09",
+    "semantic_hash": ""
+  },
+  "test/badges.test.js": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.7021718,
+    "ast_hash": "d6705e858967eecd36a060f9cf6b6721",
+    "semantic_hash": ""
+  },
+  "test/client-static.test.js": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.7021763,
+    "ast_hash": "a39859f027d4b6fb4dbab7e2bbbc17d5",
+    "semantic_hash": ""
+  },
+  "test/client-view.test.js": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.7021809,
+    "ast_hash": "82a568237c1813ba5d03f6aa879fb1af",
+    "semantic_hash": ""
+  },
+  "test/e2e.browser.test.js": {
+    "mtime": 1796385956.591769,
+    "seen": 1796456515.7021854,
+    "ast_hash": "a01e33f2d2f57912106f7f10fc228fb4",
+    "semantic_hash": ""
+  },
+  "test/endgame.test.js": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.70219,
+    "ast_hash": "3040b773ec54f5764ea4f0d05ffc81bf",
+    "semantic_hash": ""
+  },
+  "test/engine.test.js": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.7021942,
+    "ast_hash": "5cedb55b68d8f549a5036a91dbe19133",
+    "semantic_hash": ""
+  },
+  "test/full-game.test.js": {
+    "mtime": 1796372483.1388543,
+    "seen": 1796456515.7021985,
+    "ast_hash": "79eb9fd16f9b4dc576620a1ca3484d41",
+    "semantic_hash": ""
+  },
+  "test/game.test.js": {
+    "mtime": 1796371192.5525665,
+    "seen": 1796456515.7022028,
+    "ast_hash": "91098446f7aaf9554814258c6a5bde09",
+    "semantic_hash": ""
+  },
+  "test/protocol.test.js": {
+    "mtime": 1796371976.737743,
+    "seen": 1796456515.7022073,
+    "ast_hash": "1f4fa1b19ab7f567a8b8dbfa5ceed48d",
+    "semantic_hash": ""
+  },
+  "test/rooms.test.js": {
+    "mtime": 1796372050.4878566,
+    "seen": 1796456515.7022116,
+    "ast_hash": "37a4b27bc267b65561d399f9b16c3817",
+    "semantic_hash": ""
+  },
+  "test/scoring.test.js": {
+    "mtime": 1796214714.0,
+    "seen": 1796456515.702216,
+    "ast_hash": "11cc963bfc2f9de042d72bbcf11ee20a",
+    "semantic_hash": ""
+  },
+  "test/server.test.js": {
+    "mtime": 1796310373.9976058,
+    "seen": 1796456515.7022202,
+    "ast_hash": "283dd720e6b35fccb5128a25de29a8cb",
+    "semantic_hash": ""
+  },
+  "test/teams.test.js": {
+    "mtime": 1796214714.0,
+    "seen": 1796456515.7022247,
+    "ast_hash": "cf7835421b8a0afa350e9dd6c22ffed1",
+    "semantic_hash": ""
+  },
+  "vite.config.js": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.70223,
+    "ast_hash": "560ffe98a12c0af2e14354e22775a270",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1796269977.4625223,
+    "seen": 1796456515.7022343,
+    "ast_hash": "dfe5fa7939121e96d61b54077cc9ab84",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1796214746.0,
+    "seen": 1796456515.702239,
+    "ast_hash": "5dc5296b947320c223a2ad916ef7dfd2",
+    "semantic_hash": ""
+  },
+  "client/index.html": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.7022433,
+    "ast_hash": "c732de2c5c650a09cf5517c367805982",
+    "semantic_hash": ""
+  },
+  "docs/DECISIONS.md": {
+    "mtime": 1796214679.0,
+    "seen": 1796456515.7022479,
+    "ast_hash": "989d830a3d59be36741aef97da3507eb",
+    "semantic_hash": ""
+  },
+  "docs/PROJECT.md": {
+    "mtime": 1796375102.9017615,
+    "seen": 1796456515.7022524,
+    "ast_hash": "c10050dcd8b3fbee6f9f15fc2b441153",
+    "semantic_hash": ""
+  },
+  "docs/RULES.md": {
+    "mtime": 1796372794.144643,
+    "seen": 1796456515.7022567,
+    "ast_hash": "1e5c5f5731bb381da8122a331258f274",
+    "semantic_hash": ""
+  },
+  "client/public/favicon.svg": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.7022612,
+    "ast_hash": "1102e8b80980e79062422e68505f55db",
+    "semantic_hash": ""
+  },
+  "client/public/images/7belo.png": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.7022655,
+    "ast_hash": "e4b537ef19f115a471c28973348d802e",
+    "semantic_hash": ""
+  },
+  "client/public/images/background.jpg": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.70227,
+    "ast_hash": "75dc079b46f3a78247862c1145ac7852",
+    "semantic_hash": ""
+  },
+  "client/public/images/card_back.png": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.7022746,
+    "ast_hash": "4b6b99e3e6eec3f7608a5a7d922247fd",
+    "semantic_hash": ""
+  },
+  "client/public/images/cards_sheet.png": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.7022789,
+    "ast_hash": "ea4ffcdb1da144065422c2b4a0ddaa7c",
+    "semantic_hash": ""
+  },
+  "client/public/images/cards_sheet_spanish.png": {
+    "mtime": 1796364695.2023404,
+    "seen": 1796456515.7022836,
+    "ast_hash": "80f0225fa10dc537d06e65e7d7448a74",
+    "semantic_hash": ""
+  },
+  "client/public/images/escova.png": {
+    "mtime": 1796214648.0,
+    "seen": 1796456515.702288,
+    "ast_hash": "28467851126dc72712e578fe3f5095d3",
+    "semantic_hash": ""
+  },
+  "package-lock.json": {
+    "mtime": 1796336322.476545,
+    "seen": 1796456515.7022924,
+    "ast_hash": "8ae2e4b4aa9c3df76141338a3c88e0b8",
+    "semantic_hash": ""
+  }
+}
