@@ -71,12 +71,14 @@ client/          Svelte + Vite app
       Lobby.svelte       Create or join a room; waiting room
       Board.svelte       The game screen: scores, seats, table, hand, actions, captured
       CardView.svelte    One card (a button when playable, a labelled image otherwise)
+      DeckPicker.svelte  Dropdown to choose the card art (French or Spanish)
       DeckPile.svelte    Visual deck pile with the count (visual only)
       RoundOver.svelte   Round-end dialog
       GameOver.svelte    Game-end dialog: totals, rematch, leave
       ScoreTable.svelte  Points table shared by both dialogs
     lib/
       connection.js  The socket, stores for server state, request helper, leave
+      deckStyle.js   This browser's card art choice (localStorage), applied to <html data-deck>
       session.js     Remembers this browser's seat (localStorage)
       view.js        Button rules, selection cleanup, which dialog to show
     styles/app.css   Tailwind layer, card sprite offsets, table and seat styles

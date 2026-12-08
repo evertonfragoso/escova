@@ -30,6 +30,11 @@ export const RANKS = Object.freeze(['A', '2', '3', '4', '5', '6', '7', 'Q', 'J',
 export const DECK_SIZE = SUITS.length * RANKS.length
 export const SETE_BELO = Object.freeze({ rank: '7', suit: SUIT.DIAMONDS })
 
+// Card art
+export const DECK_STYLE = Object.freeze({ FRENCH: 'french', SPANISH: 'spanish' })
+export const DECK_STYLES = Object.freeze(Object.values(DECK_STYLE))
+export const DEFAULT_DECK_STYLE = DECK_STYLE.FRENCH
+
 // See docs/RULES.md#card-values
 export const RANK_VALUE = Object.freeze({ A: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, Q: 8, J: 9, K: 10 })
 

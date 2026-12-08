@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { createServer } from '../server/index.js'
+import { DECK_STYLES, DEFAULT_DECK_STYLE } from '../shared/constants.js'
 
 const { server, io } = createServer()
 await new Promise(resolve => server.listen(0, resolve))
@@ -61,5 +62,15 @@ describe('built client is served and uses only local assets', () => {
     const { config } = await import('../server/config.js')
     assert.equal(typeof config.port, 'number')
     assert.equal(typeof config.roomGraceMs, 'number')
+  })
+
+  test('every non-default deck has a CSS block, and every css url() points at a real public file', () => {
+    const css = readFileSync(join(ROOT, 'src/styles/app.css'), 'utf8')
+    for (const style of DECK_STYLES.filter(s => s !== DEFAULT_DECK_STYLE)) {
+      assert.match(css, new RegExp(`data-deck="${style}"`), `no CSS block for ${style}`)
+    }
+    for (const [, path] of css.matchAll(/url\('(\/images\/[^']+)'\)/g)) {
+      assert.ok(existsSync(join(ROOT, 'public', path)), `${path} is missing from client/public`)
+    }
   })
 })

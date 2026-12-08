@@ -70,6 +70,10 @@ The live sum adds the played hand card to the selected table cards, because a ca
 
 Idle sockets sit in a `lobby:public` channel. `RoomManager.refresh` already runs on every join, leave and disconnect, so it is the single place that publishes the list. There is no polling and no extra client event.
 
+## Deck style is a client preference
+
+It lives in localStorage, per browser, and never touches the server. The CSS describes each sheet's grid, one cell's aspect ratio and row/column maps, and uses percentages, so the sheet’s pixel size is irrelevant.
+
 ## Tests
 
 - Unit tests run on Node's test runner and need no browser.
