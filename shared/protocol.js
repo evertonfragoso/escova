@@ -36,3 +36,7 @@ export const playSchema = z.object({
   cardId: z.string().min(1),
   tableCardIds: z.array(z.string().min(1)).max(DECK_SIZE).default([])
 })
+
+export const pauseSchema = z.object({
+  paused: z.boolean()
+})

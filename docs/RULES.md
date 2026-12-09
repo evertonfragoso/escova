@@ -58,7 +58,7 @@ Each category is worth 1 point to the team that wins it. A tie awards nothing.
 
 ## Player points
 
-Team points are split among the players of the team, so the players add up to the team total. Decision made during development; see DECISIONS.md.
+Team points are split among the players of the team, so the players add up to the team total. Decision made during development; see [DECISIONS.md](DECISIONS.md).
 
 - Escovas go to the player who scored them.
 - 7 de ouros goes to the player who captured it.
@@ -82,8 +82,14 @@ Team points are split among the players of the team, so the players add up to th
 ## Disconnects
 
 - A player who disconnects during a game keeps their seat and hand. The game waits for them, and they can come back with their saved token.
-- While the seat on turn is disconnected, nobody else can play for them. TODO: a timeout or a vote to skip a seat that never comes back.
+- While the seat on turn is disconnected, nobody else can play for them.
+- In a public room, if the seat on turn stays disconnected for `TURN_TIMEOUT_MS` (default 2 minutes), the game is abandoned: no result, no winner. Every disconnected seat is removed, and the players still connected return to the room’s waiting lobby, which is listed again for new players.
+- Private rooms never time out.
+- A seat that reconnects before the timeout resumes with its hand.
 - A player who disconnects in the lobby loses their seat.
+- When the seat on turn of a public game is disconnected, every connected player sees a banner once 15 seconds remain.
+- Any connected player can pause the countdown. The total pause time per stalled seat is capped at `TURN_PAUSE_MAX_MS` (default 5 minutes). When the cap is spent, the countdown resumes by itself and cannot be paused again for that seat.
+- A player who comes back after their game ended sees a message in the lobby.
 
 ## After the game
 

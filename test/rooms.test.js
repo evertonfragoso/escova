@@ -121,6 +121,40 @@ describe('Room', () => {
   test('rejects an unknown visibility', () => {
     assert.throws(() => new Room('r', 2, { visibility: 'secret' }), /Visibility/)
   })
+
+  test('a public game is stalled only while the seat on turn is offline', () => {
+    const room = new Room('r', 2, { rng: seeded(20), visibility: 'public' })
+    room.join('A', 's1') // p1 starts round 1
+    room.join('B', 's2')
+    assert.equal(room.isStalled, false)
+    room.detach('s2') // not on turn
+    assert.equal(room.isStalled, false)
+    room.reconnect(room.tokens.keys().next().value, 's1b')
+    room.detach('s1b') // on turn
+    assert.equal(room.isStalled, true)
+    assert.equal(room.stalledSeat.id, 'p1')
+  })
+
+  test('a private game is never stalled', () => {
+    const room = new Room('r', 2, { rng: seeded(21) })
+    room.join('A', 's1')
+    room.join('B', 's2')
+    room.detach('s1')
+    assert.equal(room.isStalled, false)
+  })
+
+  test('abandon drops every offline seat and reopens the room as a lobby', () => {
+    const room = new Room('r', 2, { rng: seeded(22), visibility: 'public' })
+    room.join('A', 's1')
+    room.join('B', 's2')
+    room.detach('s1')
+    const dropped = room.abandon()
+    assert.deepEqual(dropped, { seatIds: ['p1'], names: ['A'] })
+    assert.equal(room.started, false)
+    assert.deepEqual(room.players.map(p => p.id), ['p2'])
+    assert.equal(room.isListed, true)
+    assert.throws(() => room.abandon(), /not stalled/)
+  })
 })
 
 describe('RoomManager', () => {
@@ -193,5 +227,93 @@ describe('RoomManager', () => {
     const rooms = new RoomManager({ newId: () => 'y', onChange: () => calls++ })
     rooms.refresh(rooms.create(2))
     assert.equal(calls, 1)
+  })
+
+  describe('turn timeout', () => {
+    const publicRoom = (rooms, id) => {
+      const room = rooms.create(2, { visibility: 'public' })
+      const { token } = room.join('A', 's1')
+      room.join('B', 's2')
+      return { room, token }
+    }
+
+    test('a public game stalled on the seat on turn is abandoned after the timeout', async () => {
+      let dropped = null
+      const rooms = new RoomManager({ newId: () => 't1', turnTimeoutMs: 30, onAbandon: (_room, d) => { dropped = d } })
+      const { room } = publicRoom(rooms)
+      room.detach('s1') // p1 starts, so p1 is on turn
+      rooms.refresh(room)
+      await sleep(80)
+      assert.deepEqual(dropped.names, ['A'])
+      assert.equal(room.started, false)
+      assert.deepEqual(room.players.map(p => p.id), ['p2'])
+    })
+
+    test('a seat that returns inside the timeout keeps the game', async () => {
+      const rooms = new RoomManager({ newId: () => 't2', turnTimeoutMs: 40 })
+      const { room, token } = publicRoom(rooms)
+      room.detach('s1')
+      rooms.refresh(room)
+      room.reconnect(token, 's3')
+      rooms.refresh(room)
+      await sleep(100)
+      assert.equal(room.started, true)
+    })
+
+    test('a private game is never abandoned', async () => {
+      const rooms = new RoomManager({ newId: () => 't3', turnTimeoutMs: 30 })
+      const room = rooms.create(2)
+      room.join('A', 's1')
+      room.join('B', 's2')
+      room.detach('s1')
+      rooms.refresh(room)
+      await sleep(80)
+      assert.equal(room.started, true)
+    })
+
+    test('the timer starts when the turn reaches a seat that already dropped', async () => {
+      const rooms = new RoomManager({ newId: () => 't4', turnTimeoutMs: 30 })
+      const { room } = publicRoom(rooms)
+      room.detach('s2') // p2 is offline, but p1 is on turn
+      rooms.refresh(room)
+      await sleep(60)
+      assert.equal(room.started, true, 'no timer while the seat on turn is connected')
+
+      const p = room.game.round.currentPlayer
+      room.play(p.id, p.hand[0].id, [])
+      rooms.watch(room)
+      await sleep(80)
+      assert.equal(room.started, false)
+    })
+
+    test('everybody offline: abandon empties the lobby and the room is removed', async () => {
+      const rooms = new RoomManager({ newId: () => 't5', turnTimeoutMs: 30, graceMs: 60_000 })
+      const { room } = publicRoom(rooms)
+      room.detach('s1')
+      room.detach('s2')
+      rooms.refresh(room)
+      await sleep(80)
+      assert.throws(() => rooms.get('t5'), /not found/)
+    })
+
+    test('a pause holds off the abandon, resuming lets it run out', async () => {
+      const rooms = new RoomManager({ newId: () => 't6', turnTimeoutMs: 60, turnPauseMaxMs: 1000 })
+      const { room } = publicRoom(rooms)
+      room.detach('s1')
+      rooms.refresh(room)
+      rooms.setStallPaused(room, 'p2', true)
+      assert.equal(rooms.stallFor(room).paused, true)
+      await sleep(120)
+      assert.equal(room.started, true)
+      rooms.setStallPaused(room, 'p2', false)
+      await sleep(120)
+      assert.equal(room.started, false)
+    })
+
+    test('pausing when nobody is being waited for is rejected', () => {
+      const rooms = new RoomManager({ newId: () => 't7' })
+      const { room } = publicRoom(rooms)
+      assert.throws(() => rooms.setStallPaused(room, 'p1', true), /Nobody/)
+    })
   })
 })

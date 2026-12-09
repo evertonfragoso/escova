@@ -4,6 +4,9 @@
 export const PLAYER_COUNTS = Object.freeze([2, 4])
 export const TEAMS = Object.freeze(['A', 'B'])
 
+// Disconnects: the countdown banner shows when this much time is left
+export const STALL_WARNING_MS = 15_000
+
 // Rooms
 export const VISIBILITY = Object.freeze({ PUBLIC: 'public', PRIVATE: 'private' })
 export const VISIBILITIES = Object.freeze(Object.values(VISIBILITY))

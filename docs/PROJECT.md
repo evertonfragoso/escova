@@ -19,7 +19,7 @@ Built in this order (the committed plan):
 2. Round management
 3. Scoring
 4. End-game detection
-5. Team turn enforcement (fixed seat order, see RULES.md)
+5. Team turn enforcement (fixed seat order, see [RULES.md](RULES.md))
 6. Disconnect handling
 7. Client on the new protocol
 8. Svelte and Vite client, then Tailwind styling
@@ -49,17 +49,18 @@ shared/          Used by the server and the browser. Browser-safe.
   engine/          Pure game logic, no I/O
     Card.js          A card: rank, suit, value
     Deck.js          40-card deck, shuffle, draw (injectable rng)
+    Game.js          Rounds in a row, scores, winner, history
     Player.js        A seat: hand, captured cards, escovas, public view
     Round.js         One round: turns, plays, captures, dealing, round end
     rules.js         Capture validation and escova detection
     scoring.js       Round scoring by team, and attribution to players
-    Game.js          Rounds in a row, scores, winner, history
 
 server/          Socket server. Node only.
+  config.js        Server settings from environment variables
   index.js         Express + Socket.IO, event handlers, serves client/dist
   Room.js          One room: seats, tokens, sockets, game, rematch, leave
   RoomManager.js   Creates, finds and removes rooms; cleanup timers
-  config.js        Server settings from environment variables
+  StallClock.js    Countdown for a seat holding a public game up. Pausable, with a capped pause budget
 
 client/          Svelte + Vite app
   index.html
@@ -68,14 +69,15 @@ client/          Svelte + Vite app
     main.js          Mounts the app and imports the CSS
     App.svelte       Chooses lobby or board, and which end dialog shows
     components/
-      Lobby.svelte       Create or join a room; waiting room
       Board.svelte       The game screen: scores, seats, table, hand, actions, captured
       CardView.svelte    One card (a button when playable, a labelled image otherwise)
       DeckPicker.svelte  Dropdown to choose the card art (French or Spanish)
       DeckPile.svelte    Visual deck pile with the count (visual only)
-      RoundOver.svelte   Round-end dialog
       GameOver.svelte    Game-end dialog: totals, rematch, leave
+      Lobby.svelte       Create or join a room; waiting room
+      RoundOver.svelte   Round-end dialog
       ScoreTable.svelte  Points table shared by both dialogs
+      StallBanner.svelte Disconnect countdown with pause and resume
     lib/
       connection.js  The socket, stores for server state, request helper, leave
       deckStyle.js   This browser's card art choice (localStorage), applied to <html data-deck>
@@ -99,6 +101,8 @@ PORT=8080 npm start        # another port
 Settings in `server/config.js`:
 - `PORT`, default 3000
 - `ROOM_GRACE_MS`, default 10 minutes. A started game with nobody connected is removed after this.
+- `TURN_TIMEOUT_MS`, default 2 minutes. A public game whose seat on turn is disconnected is abandoned after this.
+- `TURN_PAUSE_MAX_MS`, default 5 minutes. The total time another player can pause that countdown, per stalled seat.
 
 ## Testing
 
@@ -115,7 +119,7 @@ CHROME_PATH=/path/to/chromium npm run test:e2e    # browser tests (opt-in)
 
 - `shared/constants.js` is the only place a rule value is defined. Other modules import it.
 - `shared/engine/Round.js` and `Game.js` enforce the rules. Their behaviour is checked by `test/full-game.test.js`, which plays complete games and checks each round.
-- `server/Room.js` decides who can see what. Each seat gets its own state (see DECISIONS.md).
+- `server/Room.js` decides who can see what. Each seat gets its own state (see [DECISIONS.md](DECISIONS.md)).
 
 ## Conventions
 
@@ -127,7 +131,7 @@ CHROME_PATH=/path/to/chromium npm run test:e2e    # browser tests (opt-in)
 
 ## Decisions made with the owner
 
-These are settled. Details are in RULES.md and DECISIONS.md.
+These are settled. Details are in [RULES.md](RULES.md) and [DECISIONS.md](DECISIONS.md).
 
 - 2 or 4 players only. 4-player seats alternate teams A, B, A, B.
 - Round 1 starts at seat 1. Each later round starts one seat after the previous starter, wrapping around. A rematch resets to seat 1.
@@ -136,7 +140,7 @@ These are settled. Details are in RULES.md and DECISIONS.md.
 - The target is chosen when the room is created: any integer 11 to 99, default 11. A tie at the target keeps the game going.
 - Lobby: a full room starts immediately, with no start button.
 - Captured piles are public. Hands are private.
-- Team points are split among players for the breakdown table. Rules for the split are in RULES.md#player-points.
+- Team points are split among players for the breakdown table. Rules for the split are in [RULES.md#player-points](RULES.md#player-points).
 - Rematch: partners swap only when all seats agree, and only in 4-player games.
 - Client: Svelte + Vite. Vanilla JS was tried and dropped.
 
@@ -148,12 +152,7 @@ Ordered as the owner has asked, unless noted.
 2. **Captured-card browser check.** A real capture, then the captured-cards disclosure.
 3. **Deploy setup.** A Dockerfile or Procfile, and more settings in `server/config.js`.
 4. **Polish pass.** Spacing, mobile layout, reduced-motion support.
-5. **Mid-game disconnect timeout.** Right now a seat that never comes back blocks the game. A timeout or vote to skip it is a TODO in `server/Room.js`.
-6. **Brave run.** Run `test:e2e` with `CHROME_PATH=/usr/bin/brave-browser-stable` and record the result.
-
-Questions for the owner:
-- `yarn.lock` is still in the repo, but the project uses npm (`package-lock.json`). Remove it?
-- `.eslintrc.yml` is still in the repo, but ESLint is not installed. Remove it, or add ESLint back?
+5. **Brave run.** Run `test:e2e` with `CHROME_PATH=/usr/bin/brave-browser-stable` and record the result.
 
 ## Known limits
 
@@ -161,6 +160,10 @@ Questions for the owner:
 - One server process. Rooms cannot be shared across processes.
 - No accounts. A seat is held by a token in the browser's localStorage.
 - The game-over dialog and rematch are covered only at server level and in unit tests.
+- Private rooms never time out. A seat that never comes back blocks the game until everyone leaves. The grace timer only removes rooms with nobody connected.
+- An abandoned game leaves no record. History needs accounts.
+- A player who comes back after their game ended is told only that it ended. The server cannot tell an abandoned game from a grace-removed room or a restart.
+- The pause budget is per stalled seat, not per player.
 
 ## History of notable decisions
 

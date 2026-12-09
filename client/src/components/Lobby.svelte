@@ -9,6 +9,7 @@
   } from '../../../shared/constants.js'
   import { request, publicRooms, leaveRoom } from '../lib/connection.js'
   import { session } from '../lib/session.js'
+  import { notice } from '../lib/connection.js'
 
   let { view = null } = $props()
 
@@ -37,6 +38,7 @@
     const res = await request(EVENTS.ROOM_JOIN, { roomId: roomId.trim(), name: name.trim() })
     if (!res.ok) return (error = res.error)
     error = ''
+    notice.set('')
     session.save(roomId.trim(), res.playerId)
   }
 
@@ -45,6 +47,10 @@
     join(code)
   }
 </script>
+
+{#if $notice}
+  <p role="status" class="rounded-xl bg-amber-50 px-3 py-2 text-sm ring-1 ring-amber-200">{$notice}</p>
+{/if}
 
 {#if view && !view.started}
   <section class="panel flex flex-col gap-3" aria-labelledby="waiting-title">

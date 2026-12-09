@@ -2,6 +2,7 @@
   import { SvelteSet } from 'svelte/reactivity'
   import CardView from './CardView.svelte'
   import DeckPile from './DeckPile.svelte'
+  import StallBanner from './StallBanner.svelte'
   import { EVENTS } from '../../../shared/events.js'
   import { TEAMS, TAKE_SUM } from '../../../shared/constants.js'
   import { request } from '../lib/connection.js'
@@ -53,6 +54,8 @@
   {/each}
   <p class="muted">Meta: {view.targetScore}</p>
 </header>
+
+<StallBanner {view} />
 
 <ol class="seat-grid" aria-label="Jogadores">
   {#each round.players as p (p.id)}

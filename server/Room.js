@@ -36,6 +36,7 @@ export default class Room {
   get isEmpty () { return this.players.length === 0 }
   get isPublic () { return this.visibility === VISIBILITY.PUBLIC }
   get isLobby () { return !this.started }
+  isConnected (seatId) { return this.sockets.has(seatId) }
 
   // Shown in the public list only while someone can still join
   get isListed () { return this.isPublic && this.isLobby && !this.isFull && !this.isEmpty }
@@ -51,10 +52,29 @@ export default class Room {
   }
 
   get isFull () { return this.players.length === this.capacity }
-
   get started () { return this.game !== null }
-
   get connectedCount () { return this.sockets.size }
+  get disconnectedSeats () { return this.players.filter(p => !this.isConnected(p.id)) }
+  get seatOnTurn () { return this.game?.round?.currentPlayer ?? null }
+
+  // Only public games time out. Friends in a private room can wait as long as they like.
+  get isStalled () {
+    return this.isPublic && this.started && !this.game.isOver && !this.isConnected(this.seatOnTurn.id)
+  }
+
+  get stalledSeat () { return this.isStalled ? this.seatOnTurn : null }
+
+  // A public game whose seat on turn never came back: no result, and the room reopens as a lobby.
+  // See docs/RULES.md#disconnects
+  abandon () {
+    if (!this.isStalled) throw new Error('Game is not stalled')
+    const dropped = this.disconnectedSeats
+    dropped.forEach(p => this.removePlayer(p.id))
+    this.players.forEach(p => p.reset())
+    this.game = null
+    this.rematchVotes = new Map()
+    return { seatIds: dropped.map(p => p.id), names: dropped.map(p => p.name) }
+  }
 
   // See docs/RULES.md#players-and-teams
   join (name, socketId) {
@@ -148,7 +168,6 @@ export default class Room {
   play (seatId, cardId, tableCardIds = []) {
     if (!this.started) throw new Error('Game has not started')
     // See docs/RULES.md#disconnects
-    // TODO: add a timeout or a vote to skip a seat that never comes back.
     const summary = this.game.play(seatId, cardId, tableCardIds)
     // See docs/RULES.md#turns-and-rounds
     if (summary && !this.game.isOver) this.game.startRound()
@@ -156,7 +175,7 @@ export default class Room {
   }
 
   // See docs/DECISIONS.md#each-seat-gets-its-own-view
-  stateFor (seatId) {
+  stateFor (seatId, stall = null) {
     const base = {
       roomId: this.id,
       capacity: this.capacity,
@@ -166,7 +185,7 @@ export default class Room {
       visibility: this.visibility,
       players: this.players.map(p => ({
         ...p.toPublicJSON(),
-        connected: this.sockets.has(p.id)
+        connected: this.isConnected(p.id)
       }))
     }
     if (!this.started) return base
@@ -176,6 +195,7 @@ export default class Room {
       scores: this.game.scores,
       winner: this.game.winner,
       history: this.game.history,
+      stall,
       rematch: { votes: Object.fromEntries(this.rematchVotes), capacity: this.capacity },
       round: this.game.round.viewFor(seatId)
     }

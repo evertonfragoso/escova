@@ -11,10 +11,10 @@ npm install
 npm start          # builds the client, then serves the game on http://localhost:3000
 ```
 
-To change the port or the empty-room grace period, set environment variables:
+To change the port, the empty-room grace period or the disconnect timeouts, set environment variables:
 
 ```bash
-PORT=8080 ROOM_GRACE_MS=60000 npm start
+PORT=8080 ROOM_GRACE_MS=60000 TURN_TIMEOUT_MS=120000 TURN_PAUSE_MAX_MS=300000 npm start
 ```
 
 ### Development

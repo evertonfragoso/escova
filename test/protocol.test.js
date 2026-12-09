@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
-import { playSchema, createRoomSchema } from '../shared/protocol.js'
+import { pauseSchema, playSchema, createRoomSchema } from '../shared/protocol.js'
 import { PLAYER_COUNTS, DECK_SIZE } from '../shared/constants.js'
 
 describe('protocol schemas use shared constants', () => {
@@ -35,5 +35,10 @@ describe('protocol schemas use shared constants', () => {
     assert.equal(createRoomSchema.parse({ capacity: 2 }).visibility, 'private')
     assert.equal(createRoomSchema.safeParse({ capacity: 2, visibility: 'public' }).success, true)
     assert.equal(createRoomSchema.safeParse({ capacity: 2, visibility: 'secret' }).success, false)
+  })
+
+  test('pause needs a boolean', () => {
+    assert.equal(pauseSchema.safeParse({ paused: true }).success, true)
+    assert.equal(pauseSchema.safeParse({ paused: 'yes' }).success, false)
   })
 })

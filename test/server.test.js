@@ -10,7 +10,14 @@ const seeded = seed => () => {
   return seed / 2147483647
 }
 
-const { server, io } = createServer({ rooms: new RoomManager({ rng: seeded(11), graceMs: 60_000 }) })
+const { server, io } = createServer({
+  rooms: new RoomManager({
+    rng: seeded(11),
+    graceMs: 60_000,
+    turnTimeoutMs: 300
+  })
+})
+
 await new Promise(resolve => server.listen(0, resolve))
 const url = `http://localhost:${server.address().port}`
 const clients = []
@@ -132,5 +139,38 @@ describe('socket server', () => {
     const guest = await client()
     await emit(guest, EVENTS.ROOM_JOIN, { roomId, name: 'Guest' })
     await waitFor(() => !watcher.rooms.some(r => r.id === roomId))
+  })
+
+  test('a public game whose seat on turn never returns is abandoned; the rest go back to the lobby', async () => {
+    const a = await client()
+    const b = await client()
+    const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 2, visibility: 'public' })
+    await emit(a, EVENTS.ROOM_JOIN, { roomId, name: 'A' })
+    await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'B' })
+    await waitFor(() => a.latest?.started && b.latest?.started)
+
+    const abandoned = new Promise(resolve => b.once(EVENTS.ROOM_ABANDONED, resolve))
+    a.disconnect() // p1 is on turn in round 1
+    assert.deepEqual((await abandoned).names, ['A'])
+    await waitFor(() => b.latest.started === false)
+  })
+
+  test('another player can pause the countdown for a dropped seat', async () => {
+    const a = await client()
+    const b = await client()
+    const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 2, visibility: 'public' })
+    await emit(a, EVENTS.ROOM_JOIN, { roomId, name: 'A' })
+    await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'B' })
+    await waitFor(() => a.latest?.started && b.latest?.started)
+
+    a.disconnect() // p1 is on turn in round 1
+    await waitFor(() => b.latest.stall)
+    assert.equal((await emit(b, EVENTS.GAME_PAUSE, { paused: true })).ok, true)
+    await waitFor(() => b.latest.stall?.paused === true)
+    await new Promise(resolve => setTimeout(resolve, 500))
+    assert.equal(b.latest.started, true)
+
+    await emit(b, EVENTS.GAME_PAUSE, { paused: false })
+    await waitFor(() => b.latest.started === false)
   })
 })

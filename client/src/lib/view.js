@@ -1,6 +1,6 @@
 // Board rules for the UI: button states and selection cleanup.
 // The server is the authority. These only decide what the player can click.
-import { TAKE_SUM } from '../../../shared/constants.js'
+import { TAKE_SUM, STALL_WARNING_MS } from '../../../shared/constants.js'
 
 // See docs/RULES.md#captures-and-discards
 export function selectionSum ({ handCard, table, selectedTableIds }) {
@@ -34,5 +34,20 @@ export function prune (state, selectedHand, selectedTable) {
   return {
     hand: selectedHand && inHand.has(selectedHand) ? selectedHand : null,
     table: new Set([...selectedTable].filter(id => onTable.has(id)))
+  }
+}
+
+// The disconnect banner: hidden until the countdown is near the end, always shown while paused.
+// remainingMs was measured when the state arrived, so the client counts down from receivedAt.
+export function stallBanner ({ stall, receivedAt, now }) {
+  if (!stall) return null
+  const elapsed = stall.paused ? 0 : Math.max(0, now - receivedAt)
+  const left = Math.max(0, stall.remainingMs - elapsed)
+  if (!stall.paused && left > STALL_WARNING_MS) return null
+  return {
+    seconds: Math.ceil(left / 1000),
+    paused: stall.paused,
+    pausedBy: stall.pausedBy,
+    canPause: stall.pauseLeftMs > 0
   }
 }

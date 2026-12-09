@@ -11,7 +11,8 @@ import {
   joinRoomSchema,
   reconnectSchema,
   rematchSchema,
-  playSchema
+  playSchema,
+  pauseSchema
 } from '../shared/protocol.js'
 
 const LOBBY = 'lobby:public'
@@ -38,12 +39,17 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
   const server = http.createServer(app)
   const io = new Server(server)
   rooms.onChange = () => io.to(LOBBY).emit(EVENTS.ROOMS_PUBLIC, rooms.listPublic())
+  rooms.onStallChange = room => broadcastState(room)
+  rooms.onAbandon = (room, dropped) => {
+    broadcastState(room)
+    io.to(room.id).emit(EVENTS.ROOM_ABANDONED, dropped)
+  }
 
   // See docs/DECISIONS.md#each-seat-gets-its-own-view
   function broadcastState (room) {
     for (const player of room.players) {
       const socketId = room.socketIdOf(player.id)
-      if (socketId) io.to(socketId).emit(EVENTS.ROOM_STATE, room.stateFor(player.id))
+      if (socketId) io.to(socketId).emit(EVENTS.ROOM_STATE, room.stateFor(player.id, rooms.stallFor(room)))
     }
   }
 
@@ -90,6 +96,7 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
     socket.on(EVENTS.ROOM_REMATCH, handler(rematchSchema, ({ swapPartners }) => {
       const { room, seatId } = session(socket)
       room.requestRematch(seatId, swapPartners)
+      rooms.watch(room)
       broadcastState(room)
       return { started: room.started }
     }))
@@ -109,8 +116,16 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
     socket.on(EVENTS.GAME_PLAY, handler(playSchema, ({ cardId, tableCardIds }) => {
       const { room, seatId } = session(socket)
       const summary = room.play(seatId, cardId, tableCardIds)
+      rooms.watch(room)
       broadcastState(room)
       if (summary) io.to(room.id).emit(EVENTS.ROUND_OVER, summary)
+      return {}
+    }))
+
+    socket.on(EVENTS.GAME_PAUSE, handler(pauseSchema, ({ paused }) => {
+      const { room, seatId } = session(socket)
+      rooms.setStallPaused(room, seatId, paused)
+      broadcastState(room)
       return {}
     }))
 
@@ -123,8 +138,8 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
 
       // See docs/RULES.md#disconnects
       if (!room.started) room.removePlayer(seatId)
-      broadcastState(room)
       rooms.refresh(room)
+      broadcastState(room)
     })
   })
 

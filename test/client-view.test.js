@@ -1,7 +1,14 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
-import { selectionSum, canDiscard, canCapture, prune, activeDialog } from '../client/src/lib/view.js'
-import { TAKE_SUM } from '../shared/constants.js'
+import {
+  activeDialog,
+  canDiscard,
+  canCapture,
+  prune,
+  selectionSum,
+  stallBanner
+} from '../client/src/lib/view.js'
+import { STALL_WARNING_MS, TAKE_SUM } from '../shared/constants.js'
 
 const card = (id, value) => ({ id, value, rank: String(value), suit: 'clubs' })
 
@@ -83,5 +90,34 @@ describe('which end dialog is shown', () => {
 
   test('a round summary that ends the game is never shown as the round dialog', () => {
     assert.equal(activeDialog({ view: { winner: null }, roundSummary: { winner: 'B' } }), null)
+  })
+})
+
+describe('stall banner', () => {
+  const stall = (over = {}) => ({ seatId: 'p2', remainingMs: 40_000, paused: false, pausedBy: null, pauseLeftMs: 300_000, ...over })
+
+  test('hidden with no stall, and while more than the warning time remains', () => {
+    assert.equal(stallBanner({ stall: null, receivedAt: 0, now: 0 }), null)
+    assert.equal(stallBanner({ stall: stall(), receivedAt: 0, now: 1_000 }), null)
+  })
+
+  test('shows once the countdown reaches the warning time, ticking from when the state arrived', () => {
+    const warningAt = 40_000 - STALL_WARNING_MS // the stall fixture has 40s remaining
+    assert.equal(stallBanner({ stall: stall(), receivedAt: 0, now: warningAt }).seconds, STALL_WARNING_MS / 1000)
+    assert.equal(stallBanner({ stall: stall(), receivedAt: 0, now: warningAt + 5_000 }).seconds, STALL_WARNING_MS / 1000 - 5)
+  })
+
+  test('never counts below zero or backwards', () => {
+    assert.equal(stallBanner({ stall: stall({ remainingMs: 5_000 }), receivedAt: 0, now: 99_000 }).seconds, 0)
+    assert.equal(stallBanner({ stall: stall({ remainingMs: 10_000 }), receivedAt: 5_000, now: 0 }).seconds, 10)
+  })
+
+  test('a paused countdown always shows and does not tick', () => {
+    const banner = stallBanner({ stall: stall({ paused: true, pausedBy: 'p1' }), receivedAt: 0, now: 99_000 })
+    assert.deepEqual([banner.paused, banner.pausedBy, banner.seconds], [true, 'p1', 40])
+  })
+
+  test('the pause button goes away once the pause budget is spent', () => {
+    assert.equal(stallBanner({ stall: stall({ remainingMs: 5_000, pauseLeftMs: 0 }), receivedAt: 0, now: 0 }).canPause, false)
   })
 })

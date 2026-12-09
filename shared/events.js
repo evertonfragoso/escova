@@ -1,6 +1,8 @@
 // Socket event names. See docs/DECISIONS.md#shared-files-are-browser-safe
 export const EVENTS = Object.freeze({
+  GAME_PAUSE: 'game:pause',
   GAME_PLAY: 'game:play',
+  ROOM_ABANDONED: 'room:abandoned',
   ROOM_CREATE: 'room:create',
   ROOM_JOIN: 'room:join',
   ROOM_LEAVE: 'room:leave',

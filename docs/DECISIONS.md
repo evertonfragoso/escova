@@ -1,6 +1,6 @@
 # Technical and design decisions
 
-Why the code is shaped the way it is. Game rules are in RULES.md.
+Why the code is shaped the way it is. Game rules are in [RULES.md](RULES.md).
 
 ## Constants have one home
 
@@ -72,7 +72,13 @@ Idle sockets sit in a `lobby:public` channel. `RoomManager.refresh` already runs
 
 ## Deck style is a client preference
 
-It lives in localStorage, per browser, and never touches the server. The CSS describes each sheet's grid, one cell's aspect ratio and row/column maps, and uses percentages, so the sheet’s pixel size is irrelevant.
+It lives in localStorage, per browser, and never touches the server. The CSS describes each sheet's grid, one cell's aspect ratio and row/column maps, and uses percentages, so the sheet's pixel size is irrelevant.
+
+## Abandoned games
+
+Continuing with one fewer player is not possible, because the leaver's hand and captures vanish and a 4-player game becomes 2 v 1. The timer lives in `RoomManager` next to the room-cleanup timer. `watch` runs after every play, because the turn can land on a seat that already dropped.
+
+The countdown is server-authoritative. The state carries `remainingMs` and clients count down from when it arrived, so there is no per-second traffic. `StallClock` owns the timing so it can be tested alone. The pause budget is per stall so toggling can't freeze a game forever.
 
 ## Tests
 
