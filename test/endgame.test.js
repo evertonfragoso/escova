@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
+import { startRoom } from './helpers.js'
 import Room from '../server/Room.js'
 import { isValidCapture } from '../shared/engine/rules.js'
 
@@ -39,7 +40,7 @@ function finishGame (room) {
 function fourPlayerRoom (seed) {
   const room = new Room('end', 4, { rng: seeded(seed) })
   for (let i = 0; i < 4; i++) room.join(`P${i + 1}`, `s${i + 1}`)
-  return room
+  return startRoom(room)
 }
 
 describe('end of game and rematch', () => {
@@ -98,8 +99,10 @@ describe('end of game and rematch', () => {
     assert.equal(room.started, false)
     assert.equal(room.players.length, 3)
     const { seatId } = room.join('Newcomer', 's9')
-    assert.equal(room.started, true)
     assert.equal(seatId, 'p5')
+    assert.equal(room.started, false)
+    startRoom(room)
+    assert.equal(room.started, true)
   })
 
   test('a player who leaves the finished game cannot vote anymore', () => {

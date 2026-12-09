@@ -5,9 +5,9 @@ Everything here is the game as it is coded. Where a rule was decided during deve
 ## Players and teams
 
 - A game has 2 or 4 players. Never 3, never more than 4.
-- Teams are A and B. With 4 players, seats alternate: seat 1 and seat 3 are team A, seat 2 and seat 4 are team B. Players across the table are partners.
+- Seat ids (`p1`..`p4`) follow join order. The table order is set when the game starts: A, B, A, B, using each team's members in join order, so partners sit across the table.
 - With 2 players, each player is their own team.
-- Seats are numbered in join order (`p1` is the first to join).
+- In the lobby a player lands on the emptier team (A on a tie), can move to a team with a free slot, and can ask an opponent to swap teams. The asked player accepts or declines, and a declined request stays visible to the asker until dismissed.
 
 ## Turns and rounds
 
@@ -76,7 +76,7 @@ Team points are split among the players of the team, so the players add up to th
 ## Lobby
 
 - A room is for 2 or 4 players.
-- When the room is full, the game starts immediately. The creator does not press a start button.
+- The game starts when the room is full and every player has checked ready. Changing team or swapping clears the ready flag of the players who moved.
 - A room is public or private, chosen when it is created (default private). A public room is listed while it is an open lobby, and a private room is joined only with its code. A player can leave a lobby. A room with no players is removed at once.
 
 ## Disconnects
@@ -95,7 +95,7 @@ Team points are split among the players of the team, so the players add up to th
 
 - The game-over dialog shows the final scores, each player's points across the game, and the rounds.
 - Each seat votes to play again. The game restarts when every seat has voted.
-- Partners swap only if every seat votes to swap, and only in 4-player games. Swapping seat order [1, 2, 3, 4] to [1, 3, 2, 4] gives every player a new partner.
+- Partners swap only if every seat votes to swap... seats 2 and 3 trade teams.
 - A player may leave to the lobby instead. The room then waits for new players, and a full room starts again.
 
 ## Visibility

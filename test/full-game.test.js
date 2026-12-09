@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
+import { startRoom } from './helpers.js'
 import Player from '../shared/engine/Player.js'
 import Game from '../shared/engine/Game.js'
 import Room from '../server/Room.js'
@@ -140,6 +141,7 @@ describe('full game through Room (seats, tokens, server-side rules)', () => {
     test(`${count} players: room plays a full game to a winner`, () => {
       const room = new Room('full', count, { rng: seeded(202) })
       for (let i = 0; i < count; i++) room.join(`P${i + 1}`, `s${i + 1}`)
+      startRoom(room)
       assert.equal(room.started, true)
 
       let guard = 0

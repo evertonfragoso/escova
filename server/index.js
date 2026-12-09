@@ -9,10 +9,14 @@ import {
   EVENTS,
   createRoomSchema,
   joinRoomSchema,
+  playSchema,
+  pauseSchema,
+  readySchema,
   reconnectSchema,
   rematchSchema,
-  playSchema,
-  pauseSchema
+  swapSchema,
+  swapReplySchema,
+  teamSchema
 } from '../shared/protocol.js'
 
 const LOBBY = 'lobby:public'
@@ -89,6 +93,37 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
       const { seatId, token } = room.join(name, socket.id)
       bindSocket(socket, room, seatId)
       return { playerId: token, seatId, started: room.started }
+    }))
+
+    socket.on(EVENTS.ROOM_TEAM, handler(teamSchema, ({ team }) => {
+      const { room, seatId } = session(socket)
+      room.chooseTeam(seatId, team)
+      broadcastState(room)
+    }))
+
+    socket.on(EVENTS.ROOM_READY, handler(readySchema, ({ ready }) => {
+      const { room, seatId } = session(socket)
+      room.setReady(seatId, ready)
+      rooms.refresh(room) // the last ready starts the game, which takes the room off the public list
+      broadcastState(room)
+    }))
+
+    socket.on(EVENTS.ROOM_SWAP, handler(swapSchema, ({ seatId: withSeatId }) => {
+      const { room, seatId } = session(socket)
+      room.requestSwap(seatId, withSeatId)
+      broadcastState(room)
+    }))
+
+    socket.on(EVENTS.ROOM_SWAP_REPLY, handler(swapReplySchema, ({ seatId: fromSeatId, accept }) => {
+      const { room, seatId } = session(socket)
+      room.respondToSwap(seatId, fromSeatId, accept)
+      broadcastState(room)
+    }))
+
+    socket.on(EVENTS.ROOM_SWAP_CANCEL, handler(null, () => {
+      const { room, seatId } = session(socket)
+      room.cancelSwap(seatId)
+      broadcastState(room)
     }))
 
     socket.on(EVENTS.ROOM_RECONNECT, handler(reconnectSchema, ({ roomId, token }) => {

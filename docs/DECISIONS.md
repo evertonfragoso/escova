@@ -80,6 +80,10 @@ Continuing with one fewer player is not possible, because the leaver's hand and 
 
 The countdown is server-authoritative. The state carries `remainingMs` and clients count down from when it arrived, so there is no per-second traffic. `StallClock` owns the timing so it can be tested alone. The pause budget is per stall so toggling can't freeze a game forever.
 
+## Team choice and ready flags live in `Room`
+
+The ready flags and swap requests are lobby-only state in `Room` and are cleared when the game starts. The engine does not know about them. `Game` still derives teams from seat order, so `Room` orders the players by team before it creates the game.
+
 ## Tests
 
 - Unit tests run on Node's test runner and need no browser.

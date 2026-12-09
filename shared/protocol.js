@@ -5,6 +5,7 @@ import {
   MIN_TARGET_SCORE,
   PLAYER_COUNTS,
   TARGET_SCORE,
+  TEAMS,
   VISIBILITY,
   VISIBILITIES
 } from './constants.js'
@@ -22,21 +23,22 @@ export const joinRoomSchema = z.object({
   name: z.string().trim().min(1).max(20)
 })
 
+export const teamSchema = z.object({ team: z.enum(TEAMS) })
+export const readySchema = z.object({ ready: z.boolean() })
+export const swapSchema = z.object({ seatId: z.string().min(1) })
+export const swapReplySchema = z.object({ seatId: z.string().min(1), accept: z.boolean() })
+
 // See docs/DECISIONS.md#seat-ids-are-public-tokens-are-secret
 export const reconnectSchema = z.object({
   roomId: z.string().min(1),
   token: z.string().min(1)
 })
 
-export const rematchSchema = z.object({
-  swapPartners: z.boolean()
-})
+export const rematchSchema = z.object({ swapPartners: z.boolean() })
 
 export const playSchema = z.object({
   cardId: z.string().min(1),
   tableCardIds: z.array(z.string().min(1)).max(DECK_SIZE).default([])
 })
 
-export const pauseSchema = z.object({
-  paused: z.boolean()
-})
+export const pauseSchema = z.object({ paused: z.boolean() })

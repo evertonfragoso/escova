@@ -36,6 +36,7 @@ async function openPage (ctx) {
 }
 
 const myTurnLabel = page => page.locator('p[role="status"]', { hasText: /^\s*Sua vez/ })
+const ready = page => page.getByRole('checkbox', { name: 'Pronto' }).check()
 
 // Returns the page whose turn it is, after the board has rendered
 async function pageOnTurn (pages) {
@@ -66,6 +67,8 @@ test('2 players: join, play, reload and reconnect with no 404 or JS errors', { s
   const b = await openPage(await browser.newContext())
   const code = await createRoom(a, 'Ana', 2)
   await joinRoom(b, code, 'Bruno')
+  await ready(a)
+  await ready(b)
 
   await a.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
   await b.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
@@ -99,6 +102,9 @@ test('2 players: a full round of discards ends with the round-over dialog', { sk
   const b = await openPage(await browser.newContext())
   const code = await createRoom(a, 'Ana', 2)
   await joinRoom(b, code, 'Bruno')
+  await ready(a)
+  await ready(b)
+
   await a.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
 
   assert.ok(await a.locator('.pile .card.back').count() >= 1, 'deck pile is shown')
@@ -143,7 +149,10 @@ test('4 players: all four join, seats show teams A and B, and only one seat is o
   const code = await createRoom(pages[0], 'P1', 4)
   for (let i = 1; i < 4; i++) await joinRoom(pages[i], code, `P${i + 1}`)
 
-  for (const p of pages) await p.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
+  for (const p of pages) {
+    await ready(p)
+    await p.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
+  }
 
   const seats = pages[0].locator('ol.seat-grid li')
   assert.equal(await seats.count(), 4)

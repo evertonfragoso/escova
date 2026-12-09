@@ -49,6 +49,8 @@ async function waitFor (fn, ms = 2000) {
   }
 }
 
+const readyUp = (...sockets) => Promise.all(sockets.map(s => emit(s, EVENTS.ROOM_READY, { ready: true })))
+
 describe('socket server', () => {
   test('4 players join, game auto-starts, each sees only their own hand', async () => {
     const sockets = await Promise.all([client(), client(), client(), client()])
@@ -60,6 +62,7 @@ describe('socket server', () => {
       assert.equal(res.ok, true)
     }
 
+    await readyUp(...sockets)
     await waitFor(() => sockets.every(s => s.latest?.started))
 
     const host = sockets[0]
@@ -78,6 +81,8 @@ describe('socket server', () => {
     const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 2 })
     await emit(a, EVENTS.ROOM_JOIN, { roomId, name: 'A' })
     await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'B' })
+
+    await readyUp(a, b)
     await waitFor(() => a.latest?.started && b.latest?.started)
 
     const notUp = a.latest.round.currentPlayerId === 'p1' ? b : a
@@ -100,6 +105,8 @@ describe('socket server', () => {
     const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 2 })
     const joinA = await emit(a, EVENTS.ROOM_JOIN, { roomId, name: 'A' })
     await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'B' })
+
+    await readyUp(a, b)
     await waitFor(() => a.latest?.started && b.latest?.started)
 
     const handBefore = a.latest.round.players.find(p => p.id === joinA.seatId).hand.map(c => c.id)
@@ -124,6 +131,8 @@ describe('socket server', () => {
     const { roomId } = await emit(old, EVENTS.ROOM_CREATE, { capacity: 2 })
     const joined = await emit(old, EVENTS.ROOM_JOIN, { roomId, name: 'A' })
     await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'B' })
+
+    await readyUp(old, b)
     await waitFor(() => old.latest?.started && b.latest?.started)
 
     const replacement = await client()
@@ -153,7 +162,7 @@ describe('socket server', () => {
     assert.match(res.error, /Unknown player token/)
   })
 
-  test('a public room is listed to idle sockets and unlisted once the game starts', async () => {
+  test('a public room is listed to idle sockets and unlisted once it is full', async () => {
     const host = await client()
     const watcher = await client()
     const { roomId } = await emit(host, EVENTS.ROOM_CREATE, { capacity: 2, visibility: 'public' })
@@ -172,6 +181,8 @@ describe('socket server', () => {
     const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 2, visibility: 'public' })
     await emit(a, EVENTS.ROOM_JOIN, { roomId, name: 'A' })
     await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'B' })
+
+    await readyUp(a, b)
     await waitFor(() => a.latest?.started && b.latest?.started)
 
     const abandoned = new Promise(resolve => b.once(EVENTS.ROOM_ABANDONED, resolve))
@@ -186,6 +197,8 @@ describe('socket server', () => {
     const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 2, visibility: 'public' })
     await emit(a, EVENTS.ROOM_JOIN, { roomId, name: 'A' })
     await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'B' })
+
+    await readyUp(a, b)
     await waitFor(() => a.latest?.started && b.latest?.started)
 
     a.disconnect() // p1 is on turn in round 1
@@ -197,5 +210,23 @@ describe('socket server', () => {
 
     await emit(b, EVENTS.GAME_PAUSE, { paused: false })
     await waitFor(() => b.latest.started === false)
+  })
+
+  test('lobby: swap, team and ready travel over the socket', async () => {
+    const a = await client()
+    const b = await client()
+    const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 2 })
+    await emit(a, EVENTS.ROOM_JOIN, { roomId, name: 'A' })
+    await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'B' })
+    await waitFor(() => a.latest?.players.length === 2)
+    assert.deepEqual(a.latest.players.map(p => p.team), ['A', 'B'])
+
+    assert.equal((await emit(a, EVENTS.ROOM_SWAP, { seatId: 'p2' })).ok, true)
+    await waitFor(() => b.latest.swap.incoming.includes('p1'))
+    assert.equal((await emit(b, EVENTS.ROOM_SWAP_REPLY, { seatId: 'p1', accept: true })).ok, true)
+    await waitFor(() => a.latest.players.find(p => p.id === 'p1').team === 'B')
+
+    await readyUp(a, b)
+    await waitFor(() => a.latest.started && b.latest.started)
   })
 })

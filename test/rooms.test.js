@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
+import { startRoom } from './helpers.js'
 import Room from '../server/Room.js'
 import RoomManager from '../server/RoomManager.js'
 import { PLAYER_COUNTS } from '../shared/constants.js'
@@ -15,19 +16,22 @@ describe('Room', () => {
     assert.throws(() => new Room('r', 3), new RegExp(PLAYER_COUNTS.join(' or ')))
   })
 
-  test('room of 2 starts when the second player joins', () => {
+  test('room of 2 starts when it is full and both seats are ready', () => {
     const room = new Room('r', 2, { rng: seeded(1) })
     room.join('Ana', 's1')
-    assert.equal(room.started, false)
     room.join('Bruno', 's2')
+    assert.equal(room.started, false)
+    room.setReady('p1', true)
+    assert.equal(room.started, false)
+    room.setReady('p2', true)
     assert.equal(room.started, true)
   })
 
-  test('room of 4 starts immediately; seats p1..p4 alternate teams A,B,A,B', () => {
+  test('room of 4 starts when full and ready; seats alternate teams A,B,A,B', () => {
     const room = new Room('r', 4, { rng: seeded(2) })
-    ;['a', 'b', 'c'].forEach((n, i) => room.join(n, `s${i}`))
+    ;['a', 'b', 'c', 'd'].forEach((n, i) => room.join(n, `s${i}`))
     assert.equal(room.started, false)
-    room.join('d', 's3')
+    startRoom(room)
     assert.equal(room.started, true)
     assert.deepEqual(room.players.map(p => p.id), ['p1', 'p2', 'p3', 'p4'])
     assert.deepEqual(room.players.map(p => p.team), ['A', 'B', 'A', 'B'])
@@ -58,6 +62,7 @@ describe('Room', () => {
     const room = new Room('r', 2, { rng: seeded(7) })
     room.join('A', 's1')
     room.join('B', 's2')
+    startRoom(room)
     const first = room.game.round
     while (room.game.round === first) {
       const p = room.game.round.currentPlayer
@@ -71,6 +76,7 @@ describe('Room', () => {
     const room = new Room('r', 2, { rng: seeded(8) })
     room.join('A', 's1')
     room.join('B', 's2')
+    startRoom(room)
     const view = room.stateFor('p1')
     assert.equal(view.you, 'p1')
     assert.equal(view.round.players.find(p => p.id === 'p1').hand.length, 3)
@@ -81,6 +87,7 @@ describe('Room', () => {
     const room = new Room('r', 2, { rng: seeded(9) })
     room.join('A', 's1')
     room.join('B', 's2')
+    startRoom(room)
     assert.equal(room.detach('s2'), 'p2')
     assert.equal(room.started, true)
     assert.equal(room.players.length, 2)
@@ -101,6 +108,7 @@ describe('Room', () => {
     const room = new Room('r', 2, { rng: seeded(12) })
     const { token } = room.join('A', 's1')
     room.join('B', 's2')
+    startRoom(room)
     const handBefore = room.game.round.players[0].hand.map(c => c.id)
     room.detach('s1')
     room.reconnect(token, 's7')
@@ -112,6 +120,7 @@ describe('Room', () => {
     const room = new Room('r', 2, { rng: seeded(1), targetScore: 21 })
     room.join('A', 's1')
     room.join('B', 's2')
+    startRoom(room)
     assert.equal(room.game.targetScore, 21)
     assert.equal(room.stateFor('p1').targetScore, 21)
     assert.throws(() => new Room('r', 2, { targetScore: 10 }), /Target score/)
@@ -126,6 +135,7 @@ describe('Room', () => {
     const room = new Room('r', 2, { rng: seeded(20), visibility: 'public' })
     room.join('A', 's1') // p1 starts round 1
     room.join('B', 's2')
+    startRoom(room)
     assert.equal(room.isStalled, false)
     room.detach('s2') // not on turn
     assert.equal(room.isStalled, false)
@@ -139,6 +149,7 @@ describe('Room', () => {
     const room = new Room('r', 2, { rng: seeded(21) })
     room.join('A', 's1')
     room.join('B', 's2')
+    startRoom(room)
     room.detach('s1')
     assert.equal(room.isStalled, false)
   })
@@ -147,6 +158,7 @@ describe('Room', () => {
     const room = new Room('r', 2, { rng: seeded(22), visibility: 'public' })
     room.join('A', 's1')
     room.join('B', 's2')
+    startRoom(room)
     room.detach('s1')
     const dropped = room.abandon()
     assert.deepEqual(dropped, { seatIds: ['p1'], names: ['A'] })
@@ -154,6 +166,90 @@ describe('Room', () => {
     assert.deepEqual(room.players.map(p => p.id), ['p2'])
     assert.equal(room.isListed, true)
     assert.throws(() => room.abandon(), /not stalled/)
+  })
+})
+
+describe('Room lobby', () => {
+  const lobby4 = () => {
+    const room = new Room('r', 4, { rng: seeded(30) })
+    ;['a', 'b', 'c', 'd'].forEach((n, i) => room.join(n, `s${i}`))
+    return room // p1 A, p2 B, p3 A, p4 B
+  }
+
+  test('players land on the emptier team, A first', () => {
+    const room = new Room('r', 4)
+    ;['a', 'b', 'c'].forEach((n, i) => room.join(n, `s${i}`))
+    assert.deepEqual(room.players.map(p => p.team), ['A', 'B', 'A'])
+  })
+
+  test('chooseTeam moves into a free slot and clears ready; a full team refuses', () => {
+    const room = new Room('r', 4)
+    room.join('a', 's0')
+    room.join('b', 's1')
+    room.setReady('p1', true)
+    room.chooseTeam('p1', 'B')
+    assert.equal(room.players[0].team, 'B')
+    assert.equal(room.ready.has('p1'), false)
+    room.join('c', 's2')
+    room.join('d', 's3') // both land on A, so A and B hold two each
+    assert.throws(() => room.chooseTeam('p3', 'B'), /full/)
+  })
+
+  test('an accepted swap trades the teams and clears both ready flags', () => {
+    const room = lobby4()
+    room.setReady('p1', true)
+    room.setReady('p2', true)
+    room.requestSwap('p1', 'p2')
+    room.respondToSwap('p2', 'p1', true)
+    assert.deepEqual(room.players.map(p => p.team), ['B', 'A', 'A', 'B'])
+    assert.equal(room.ready.size, 0)
+    assert.equal(room.swaps.size, 0)
+  })
+
+  test('a declined swap changes nothing and stays visible to the asker until dismissed', () => {
+    const room = lobby4()
+    room.requestSwap('p1', 'p2')
+    room.respondToSwap('p2', 'p1', false)
+    assert.deepEqual(room.players.map(p => p.team), ['A', 'B', 'A', 'B'])
+    assert.deepEqual(room.stateFor('p1').swap.outgoing, { to: 'p2', status: 'declined' })
+    room.cancelSwap('p1')
+    assert.equal(room.stateFor('p1').swap.outgoing, null)
+  })
+
+  test('only the asked player sees the request', () => {
+    const room = lobby4()
+    room.requestSwap('p1', 'p2')
+    assert.deepEqual(room.stateFor('p2').swap.incoming, ['p1'])
+    assert.deepEqual(room.stateFor('p3').swap.incoming, [])
+  })
+
+  test('swap rules: opponents only, and only the asked player can answer', () => {
+    const room = lobby4()
+    assert.throws(() => room.requestSwap('p1', 'p3'), /opponent/)
+    room.requestSwap('p1', 'p2')
+    assert.throws(() => room.respondToSwap('p4', 'p1', true), /No swap request/)
+  })
+
+  test('a request goes stale when the asked player leaves', () => {
+    const room = lobby4()
+    room.requestSwap('p1', 'p2')
+    room.removePlayer('p2')
+    assert.equal(room.swaps.size, 0)
+  })
+
+  test('seats follow the chosen teams: partners sit across the table', () => {
+    const room = lobby4()
+    room.requestSwap('p1', 'p2')
+    room.respondToSwap('p2', 'p1', true) // p1 B, p2 A, p3 A, p4 B
+    startRoom(room)
+    assert.deepEqual(room.players.map(p => p.id), ['p2', 'p1', 'p3', 'p4'])
+    assert.deepEqual(room.players.map(p => p.team), ['A', 'B', 'A', 'B'])
+  })
+
+  test('team changes and swaps are refused once the game started', () => {
+    const room = startRoom(lobby4())
+    assert.throws(() => room.requestSwap('p1', 'p2'), /started/)
+    assert.throws(() => room.chooseTeam('p1', 'B'), /started/)
   })
 })
 
@@ -178,6 +274,7 @@ describe('RoomManager', () => {
     const room = rooms.create(2)
     room.join('A', 's1')
     room.join('B', 's2')
+    startRoom(room)
     room.detach('s1')
     room.detach('s2')
     rooms.refresh(room)
@@ -190,6 +287,7 @@ describe('RoomManager', () => {
     const room = rooms.create(2)
     const { token } = room.join('A', 's1')
     room.join('B', 's2')
+    startRoom(room)
     room.detach('s1')
     room.detach('s2')
     rooms.refresh(room)
@@ -209,7 +307,7 @@ describe('RoomManager', () => {
     pub.join('A', 's1')
     priv.join('B', 's2')
     assert.deepEqual(rooms.listPublic().map(r => r.id), ['r0'])
-    pub.join('C', 's3') // full, so the game starts
+    pub.join('C', 's3') // full: unlisted, even before the game starts
     assert.deepEqual(rooms.listPublic(), [])
   })
 
@@ -234,6 +332,7 @@ describe('RoomManager', () => {
       const room = rooms.create(2, { visibility: 'public' })
       const { token } = room.join('A', 's1')
       room.join('B', 's2')
+      startRoom(room)
       return { room, token }
     }
 
@@ -265,6 +364,7 @@ describe('RoomManager', () => {
       const room = rooms.create(2)
       room.join('A', 's1')
       room.join('B', 's2')
+      startRoom(room)
       room.detach('s1')
       rooms.refresh(room)
       await sleep(80)

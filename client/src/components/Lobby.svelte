@@ -10,6 +10,7 @@
   import { request, publicRooms, leaveRoom } from '../lib/connection.js'
   import { session } from '../lib/session.js'
   import { notice } from '../lib/connection.js'
+  import TeamPicker from './TeamPicker.svelte'
 
   let { view = null } = $props()
 
@@ -56,12 +57,13 @@
   <section class="panel flex flex-col gap-3" aria-labelledby="waiting-title">
     <h2 id="waiting-title">Aguardando jogadores</h2>
     <p>Código da sala: <strong class="font-mono text-lg">{view.roomId}</strong></p>
-    <p class="muted">{view.players.length} de {view.capacity}. Meta: {view.targetScore} pontos. O jogo começa sozinho quando a sala encher.</p>
-    <ol class="seats" aria-label="Jogadores na sala">
+    <p class="muted">{view.players.length} de {view.capacity}. Meta: {view.targetScore} pontos.</p>
+    <!-- <ol class="seats" aria-label="Jogadores na sala">
       {#each view.players as p (p.id)}
         <li aria-current={p.id === view.you ? 'true' : undefined}>{p.name}</li>
       {/each}
-    </ol>
+    </ol> -->
+    <TeamPicker {view} />
     <div><button type="button" class="btn" onclick={leave}>Sair da sala</button></div>
     <p class="error" role="alert">{error}</p>
   </section>

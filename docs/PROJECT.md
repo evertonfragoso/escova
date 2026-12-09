@@ -69,15 +69,16 @@ client/          Svelte + Vite app
     main.js          Mounts the app and imports the CSS
     App.svelte       Chooses lobby or board, and which end dialog shows
     components/
-      Board.svelte       The game screen: scores, seats, table, hand, actions, captured
-      CardView.svelte    One card (a button when playable, a labelled image otherwise)
-      DeckPicker.svelte  Dropdown to choose the card art (French or Spanish)
-      DeckPile.svelte    Visual deck pile with the count (visual only)
-      GameOver.svelte    Game-end dialog: totals, rematch, leave
-      Lobby.svelte       Create or join a room; waiting room
-      RoundOver.svelte   Round-end dialog
-      ScoreTable.svelte  Points table shared by both dialogs
-      StallBanner.svelte Disconnect countdown with pause and resume
+      Board.svelte        The game screen: scores, seats, table, hand, actions, captured
+      CardView.svelte     One card (a button when playable, a labelled image otherwise)
+      DeckPicker.svelte   Dropdown to choose the card art (French or Spanish)
+      DeckPile.svelte     Visual deck pile with the count (visual only)
+      GameOver.svelte     Game-end dialog: totals, rematch, leave
+      Lobby.svelte        Create or join a room; waiting room
+      RoundOver.svelte    Round-end dialog
+      ScoreTable.svelte   Points table shared by both dialogs
+      StallBanner.svelte  Disconnect countdown with pause and resume
+      TeamPicker.svelte   Team columns, ready checkbox, swap requests
     lib/
       connection.js  The socket, stores for server state, request helper, leave
       deckStyle.js   This browser's card art choice (localStorage), applied to <html data-deck>
@@ -138,7 +139,7 @@ These are settled. Details are in [RULES.md](RULES.md) and [DECISIONS.md](DECISI
 - Escova counts on the last play too. Only a discard on the last play is not an escova.
 - Leftover table cards go to the last capturer at the end of a round.
 - The target is chosen when the room is created: any integer 11 to 99, default 11. A tie at the target keeps the game going.
-- Lobby: a full room starts immediately, with no start button.
+- Lobby: players pick a team and check ready. The game starts when the room is full and everyone is ready.
 - Captured piles are public. Hands are private.
 - Team points are split among players for the breakdown table. Rules for the split are in [RULES.md#player-points](RULES.md#player-points).
 - Rematch: partners swap only when all seats agree, and only in 4-player games.

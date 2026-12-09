@@ -6,6 +6,7 @@ import {
   MIN_TARGET_SCORE,
   PLAYER_COUNTS,
   TARGET_SCORE,
+  TEAMS,
   VISIBILITY,
   VISIBILITIES
 } from '../shared/constants.js'
@@ -28,6 +29,8 @@ export default class Room {
     this.players = []
     this.game = null
     this.nextSeat = 1
+    this.ready = new Set() // seat ids that checked "ready" in the lobby
+    this.swaps = new Map() // requester seat id -> { to, status: 'pending' | 'declined' }
     this.tokens = new Map() // secret token -> seat id
     this.sockets = new Map() // seat id -> live socket id (absent = disconnected)
     this.rematchVotes = new Map() // seat id -> swap vote after the game. See docs/RULES.md#after-the-game
@@ -36,10 +39,24 @@ export default class Room {
   get isEmpty () { return this.players.length === 0 }
   get isPublic () { return this.visibility === VISIBILITY.PUBLIC }
   get isLobby () { return !this.started }
-  isConnected (seatId) { return this.sockets.has(seatId) }
-
+  get isFull () { return this.players.length === this.capacity }
+  get started () { return this.game !== null }
+  get connectedCount () { return this.sockets.size }
+  get disconnectedSeats () { return this.players.filter(p => !this.isConnected(p.id)) }
+  get seatOnTurn () { return this.game?.round?.currentPlayer ?? null }
+  get stalledSeat () { return this.isStalled ? this.seatOnTurn : null }
+  get teamCapacity () { return this.capacity / 2 }
   // Shown in the public list only while someone can still join
   get isListed () { return this.isPublic && this.isLobby && !this.isFull && !this.isEmpty }
+  // Only public games time out. Friends in a private room can wait as long as they like.
+  get isStalled () {
+    return this.isPublic && this.started && !this.game.isOver && !this.isConnected(this.seatOnTurn.id)
+  }
+
+  isConnected (seatId) { return this.sockets.has(seatId) }
+  teamSize (team) { return this.players.filter(p => p.team === team).length }
+  hasRoomIn (team) { return this.teamSize(team) < this.teamCapacity }
+  socketIdOf (seatId) { return this.sockets.get(seatId) }
 
   summary () {
     return {
@@ -50,19 +67,6 @@ export default class Room {
       host: this.players[0].name
     }
   }
-
-  get isFull () { return this.players.length === this.capacity }
-  get started () { return this.game !== null }
-  get connectedCount () { return this.sockets.size }
-  get disconnectedSeats () { return this.players.filter(p => !this.isConnected(p.id)) }
-  get seatOnTurn () { return this.game?.round?.currentPlayer ?? null }
-
-  // Only public games time out. Friends in a private room can wait as long as they like.
-  get isStalled () {
-    return this.isPublic && this.started && !this.game.isOver && !this.isConnected(this.seatOnTurn.id)
-  }
-
-  get stalledSeat () { return this.isStalled ? this.seatOnTurn : null }
 
   // A public game whose seat on turn never came back: no result, and the room reopens as a lobby.
   // See docs/RULES.md#disconnects
@@ -83,13 +87,109 @@ export default class Room {
 
     const seatId = `p${this.nextSeat++}`
     const token = randomUUID()
-    this.players.push(new Player(seatId, name))
+    this.players.push(new Player(seatId, name, this._emptierTeam()))
     this.tokens.set(token, seatId)
     this.sockets.set(seatId, socketId)
-
-    // See docs/RULES.md#lobby
-    if (this.isFull) this._start()
     return { seatId, token }
+  }
+
+  // Lobby: move to a team with a free slot
+  chooseTeam (seatId, team) {
+    this._assertLobby()
+    const player = this._seated(seatId)
+    if (player.team === team) return
+    if (!this.hasRoomIn(team)) throw new Error('Team is full')
+
+    player.team = team
+    this._teamsChanged([seatId])
+  }
+
+  // Lobby: the game starts when the room is full and every seat is ready
+  setReady (seatId, ready) {
+    this._assertLobby()
+    this._seated(seatId)
+    if (ready) this.ready.add(seatId)
+    else this.ready.delete(seatId)
+    if (this.isFull && this.players.every(p => this.ready.has(p.id))) this._start()
+  }
+
+  // Lobby: ask an opponent to trade teams. They answer with respondToSwap.
+  requestSwap (seatId, withSeatId) {
+    this._assertLobby()
+    const asker = this._seated(seatId)
+    const target = this._seated(withSeatId)
+    if (asker.team === target.team) throw new Error('Can only swap with an opponent')
+
+    this.swaps.set(seatId, { to: withSeatId, status: 'pending' })
+  }
+
+  respondToSwap (seatId, fromSeatId, accept) {
+    this._assertLobby()
+    const request = this.swaps.get(fromSeatId)
+    if (request?.to !== seatId || request.status !== 'pending') throw new Error('No swap request from that player')
+
+    if (accept) this._swapTeams(fromSeatId, seatId)
+    else request.status = 'declined' // stays visible to the asker until they dismiss it or ask again
+  }
+
+  // Cancels a pending request or dismisses a declined one
+  cancelSwap (seatId) {
+    this.swaps.delete(seatId)
+  }
+
+  _assertLobby () {
+    if (this.started) throw new Error('Game already started')
+  }
+
+  _find (seatId) { return this.players.find(p => p.id === seatId) }
+
+  _seated (seatId) {
+    const player = this._find(seatId)
+    if (!player) throw new Error('Not seated in this room')
+    return player
+  }
+
+  // The team with fewer players, A on a tie
+  _emptierTeam () {
+    return TEAMS.reduce((best, team) => (this.teamSize(team) < this.teamSize(best) ? team : best))
+  }
+
+  _swapTeams (firstId, secondId) {
+    const first = this._seated(firstId)
+    const second = this._seated(secondId)
+    ;[first.team, second.team] = [second.team, first.team]
+    this._teamsChanged([firstId, secondId])
+  }
+
+  // A team change un-readies the movers and kills requests that no longer make sense
+  _teamsChanged (seatIds) {
+    seatIds.forEach(id => this.ready.delete(id))
+    this.swaps.delete(seatIds[0])
+    this._pruneSwaps()
+  }
+
+  _pruneSwaps () {
+    for (const [from, { to }] of this.swaps) {
+      const asker = this._find(from)
+      const target = this._find(to)
+      if (!asker || !target || asker.team === target.team) this.swaps.delete(from)
+    }
+  }
+
+  // Seats alternate teams (A, B, A, B), so partners sit across the table.
+  // See docs/RULES.md#players-and-teams
+  _seatedByTeam () {
+    const [first, second] = TEAMS.map(team => this.players.filter(p => p.team === team))
+    return first.flatMap((player, i) => [player, second[i]])
+  }
+
+  _swapViewFor (seatId) {
+    return {
+      incoming: [...this.swaps]
+        .filter(([, request]) => request.to === seatId && request.status === 'pending')
+        .map(([from]) => from),
+      outgoing: this.swaps.get(seatId) ?? null
+    }
   }
 
   // See docs/DECISIONS.md#one-socket-per-seat
@@ -111,8 +211,6 @@ export default class Room {
     return null
   }
 
-  socketIdOf (seatId) { return this.sockets.get(seatId) }
-
   // Removes a seat and its token. Used for lobby leaves and for leaving a finished game.
   removePlayer (seatId) {
     this.players = this.players.filter(p => p.id !== seatId)
@@ -120,6 +218,9 @@ export default class Room {
       if (seat === seatId) this.tokens.delete(token)
     }
     this.sockets.delete(seatId)
+    this.ready.delete(seatId)
+    this.swaps.delete(seatId)
+    this._pruneSwaps()
   }
 
   // Lobby: just free the seat. Finished game: see leaveFinished.
@@ -153,14 +254,17 @@ export default class Room {
   // See docs/RULES.md#after-the-game
   _restart (swap) {
     if (swap) {
-      const [a, b, c, d] = this.players
-      this.players = [a, c, b, d]
+      const [, second, third] = this.players
+      ;[second.team, third.team] = [third.team, second.team] // gives every player a new partner
     }
     this.rematchVotes = new Map()
     this._start()
   }
 
   _start () {
+    this.players = this._seatedByTeam()
+    this.ready.clear()
+    this.swaps.clear()
     this.game = new Game(this.players, { rng: this.rng, targetScore: this.targetScore })
     this.game.startRound()
   }
@@ -177,27 +281,29 @@ export default class Room {
   // See docs/DECISIONS.md#each-seat-gets-its-own-view
   stateFor (seatId, stall = null) {
     const base = {
-      roomId: this.id,
       capacity: this.capacity,
-      targetScore: this.targetScore,
-      started: this.started,
-      you: seatId,
-      visibility: this.visibility,
       players: this.players.map(p => ({
         ...p.toPublicJSON(),
-        connected: this.isConnected(p.id)
-      }))
+        connected: this.isConnected(p.id),
+        ready: this.ready.has(p.id)
+      })),
+      roomId: this.id,
+      started: this.started,
+      swap: this._swapViewFor(seatId),
+      targetScore: this.targetScore,
+      visibility: this.visibility,
+      you: seatId
     }
     if (!this.started) return base
 
     return {
       ...base,
-      scores: this.game.scores,
-      winner: this.game.winner,
       history: this.game.history,
-      stall,
       rematch: { votes: Object.fromEntries(this.rematchVotes), capacity: this.capacity },
-      round: this.game.round.viewFor(seatId)
+      round: this.game.round.viewFor(seatId),
+      scores: this.game.scores,
+      stall,
+      winner: this.game.winner
     }
   }
 }
