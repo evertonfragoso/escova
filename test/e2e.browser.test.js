@@ -36,7 +36,7 @@ async function openPage (ctx) {
 }
 
 const myTurnLabel = page => page.locator('p[role="status"]', { hasText: /^\s*Sua vez/ })
-const ready = page => page.getByRole('checkbox', { name: 'Pronto' }).check()
+const ready = page => page.getByRole('checkbox', { name: 'Pronto' }).click()
 
 // Returns the page whose turn it is, after the board has rendered
 async function pageOnTurn (pages) {
@@ -149,10 +149,8 @@ test('4 players: all four join, seats show teams A and B, and only one seat is o
   const code = await createRoom(pages[0], 'P1', 4)
   for (let i = 1; i < 4; i++) await joinRoom(pages[i], code, `P${i + 1}`)
 
-  for (const p of pages) {
-    await ready(p)
-    await p.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
-  }
+  for (const p of pages) await ready(p)
+  for (const p of pages) await p.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
 
   const seats = pages[0].locator('ol.seat-grid li')
   assert.equal(await seats.count(), 4)
