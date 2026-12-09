@@ -53,10 +53,16 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
     }
   }
 
-  // The socket's seat in its room, or an error if it has none
+  // The socket's current seat in its room, or an error if it has none.
+  // A reconnect can replace a seat's socket while the old socket is still alive.
   function session (socket) {
     if (!socket.data.roomId) throw new Error('Not in a room')
-    return { room: rooms.get(socket.data.roomId), seatId: socket.data.seatId }
+    const room = rooms.get(socket.data.roomId)
+    const seatId = socket.data.seatId
+    if (!seatId || room.socketIdOf(seatId) !== socket.id) {
+      throw new Error('This connection is no longer active')
+    }
+    return { room, seatId }
   }
 
   function bindSocket (socket, room, seatId) {
