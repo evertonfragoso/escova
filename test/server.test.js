@@ -118,6 +118,31 @@ describe('socket server', () => {
     await waitFor(() => b.latest.players.find(p => p.id === 'p1').connected === true)
   })
 
+  test('a replaced socket cannot act on or leave its reclaimed seat', async () => {
+    const old = await client()
+    const b = await client()
+    const { roomId } = await emit(old, EVENTS.ROOM_CREATE, { capacity: 2 })
+    const joined = await emit(old, EVENTS.ROOM_JOIN, { roomId, name: 'A' })
+    await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'B' })
+    await waitFor(() => old.latest?.started && b.latest?.started)
+
+    const replacement = await client()
+    const resumed = await emit(replacement, EVENTS.ROOM_RECONNECT, { roomId, token: joined.playerId })
+    assert.equal(resumed.ok, true)
+    await waitFor(() => replacement.latest?.you === 'p1')
+
+    const card = old.latest.round.players.find(p => p.id === 'p1').hand[0].id
+    const stalePlay = await emit(old, EVENTS.GAME_PLAY, { cardId: card, tableCardIds: [] })
+    assert.equal(stalePlay.ok, false)
+    assert.match(stalePlay.error, /no longer active/)
+
+    const staleLeave = await emit(old, EVENTS.ROOM_LEAVE, {})
+    assert.equal(staleLeave.ok, false)
+    assert.match(staleLeave.error, /no longer active/)
+    assert.equal(replacement.latest.players.some(p => p.id === 'p1'), true)
+    assert.equal(replacement.latest.players.find(p => p.id === 'p1').connected, true)
+  })
+
   test('reconnect with an unknown token is rejected', async () => {
     const a = await client()
     const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 2 })
