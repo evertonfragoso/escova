@@ -2,6 +2,15 @@
 
 Everything here is the game as it is coded. Where a rule was decided during development, the decision is noted.
 
+## Accounts
+
+- Accounts are optional. A guest types a name each time and has no history.
+- An account is a username (3-20 letters, digits, `_` or `-`, unique ignoring case) and a password (8-128 characters). The username is the player's name in every room. A guest cannot use a registered name.
+- An account holds one seat at a time. Signing in on another connection moves the seat there, so a player who dropped can rejoin from any device before the timeout.
+- Every finished and every abandoned game is recorded for each seat. Guests are recorded without an account. Winning team = win, other team = loss. An abandoned game is neither.
+- Five wrong passwords lock a username for 10 minutes.
+- An account keeps its deck style choice. It is applied when the player signs in, and a new account starts from the browser's current choice.
+
 ## Players and teams
 
 - A game has 2 or 4 players. Never 3, never more than 4.
@@ -20,13 +29,13 @@ Everything here is the game as it is coded. Where a rule was decided during deve
 
 ## Dealing
 
-- The deck has 40 cards: suits clubs, diamonds, hearts and spades, ranks A, 2–7, Q, J, K. There are no 8, 9 or 10.
+- The deck has 40 cards: suits clubs, diamonds, hearts and spades, ranks A, 2-7, Q, J, K. There are no 8, 9 or 10.
 - Start: 4 cards on the table, 3 in each hand.
 - Hands are dealt again only when every hand is empty and cards remain in the deck. Each hand gets 3 more.
 
 ## Card values
 
-- A = 1, 2–7 are face value, Q = 8, J = 9, K = 10.
+- A = 1, 2-7 are face value, Q = 8, J = 9, K = 10.
 
 ## Captures and discards
 
@@ -83,7 +92,7 @@ Team points are split among the players of the team, so the players add up to th
 
 - A player who disconnects during a game keeps their seat and hand. The game waits for them, and they can come back with their saved token.
 - While the seat on turn is disconnected, nobody else can play for them.
-- In a public room, if the seat on turn stays disconnected for `TURN_TIMEOUT_MS` (default 2 minutes), the game is abandoned: no result, no winner. Every disconnected seat is removed, and the players still connected return to the room’s waiting lobby, which is listed again for new players.
+- In a public room, if the seat on turn stays disconnected for `TURN_TIMEOUT_MS` (default 2 minutes), the game is abandoned: no result, no winner. Every disconnected seat is removed, and the players still connected return to the room's waiting lobby, which is listed again for new players.
 - Private rooms never time out.
 - A seat that reconnects before the timeout resumes with its hand.
 - A player who disconnects in the lobby loses their seat.
@@ -97,6 +106,12 @@ Team points are split among the players of the team, so the players add up to th
 - Each seat votes to play again. The game restarts when every seat has voted.
 - Partners swap only if every seat votes to swap... seats 2 and 3 trade teams.
 - A player may leave to the lobby instead. The room then waits for new players, and a full room starts again.
+
+## Persistence
+
+- A game that has started, including a finished game waiting for rematch votes, is saved after every change. Lobbies are not saved.
+- After a server restart every seat is offline and the disconnect rules apply from that moment: a public game is abandoned if the seat on turn stays away for `TURN_TIMEOUT_MS`, and a room nobody returns to is removed after `ROOM_GRACE_MS`.
+- A seat comes back through its saved token, or by signing in to the account that holds it.
 
 ## Visibility
 

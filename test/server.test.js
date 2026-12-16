@@ -2,6 +2,7 @@ import { test, after, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { io as connect } from 'socket.io-client'
 import { createServer } from '../server/index.js'
+import Accounts from '../server/Accounts.js'
 import RoomManager from '../server/RoomManager.js'
 import { EVENTS } from '../shared/protocol.js'
 
@@ -10,13 +11,17 @@ const seeded = seed => () => {
   return seed / 2147483647
 }
 
+const accountsDb = new Accounts()
 const { server, io } = createServer({
+  accounts: accountsDb,
   rooms: new RoomManager({
     rng: seeded(11),
     graceMs: 60_000,
     turnTimeoutMs: 300
   })
 })
+
+const PASSWORD = 'correct horse'
 
 await new Promise(resolve => server.listen(0, resolve))
 const url = `http://localhost:${server.address().port}`
@@ -228,5 +233,75 @@ describe('socket server', () => {
 
     await readyUp(a, b)
     await waitFor(() => a.latest.started && b.latest.started)
+  })
+
+  test('a signed-in player is named by the account and gets the seat back on a new connection', async () => {
+    const a = await client()
+    const b = await client()
+    assert.equal((await emit(a, EVENTS.ACCOUNT_REGISTER, { username: 'Conta1', password: PASSWORD })).ok, true)
+    const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 2 })
+    assert.equal((await emit(a, EVENTS.ROOM_JOIN, { roomId, name: 'ignored' })).ok, true)
+    await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'Bruno' })
+    await readyUp(a, b)
+    await waitFor(() => a.latest?.started && b.latest?.started)
+    assert.equal(a.latest.players.find(p => p.id === 'p1').name, 'Conta1')
+
+    a.disconnect()
+    await waitFor(() => b.latest.players.find(p => p.id === 'p1').connected === false)
+
+    const a2 = await client()
+    const res = await emit(a2, EVENTS.ACCOUNT_LOGIN, { username: 'conta1', password: PASSWORD })
+    assert.equal(res.ok, true)
+    assert.equal(res.rejoined.roomId, roomId)
+    await waitFor(() => a2.latest?.you === 'p1')
+    await waitFor(() => b.latest.players.find(p => p.id === 'p1').connected === true)
+  })
+
+  test('a guest cannot take a registered username', async () => {
+    const a = await client()
+    const b = await client()
+    await emit(a, EVENTS.ACCOUNT_REGISTER, { username: 'Conta2', password: PASSWORD })
+    const { roomId } = await emit(b, EVENTS.ROOM_CREATE, { capacity: 2 })
+    const res = await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'conta2' })
+    assert.equal(res.ok, false)
+    assert.match(res.error, /belongs to an account/)
+  })
+
+  test('history needs a signed-in socket', async () => {
+    const a = await client()
+    assert.equal((await emit(a, EVENTS.ACCOUNT_HISTORY, {})).ok, false)
+    await emit(a, EVENTS.ACCOUNT_REGISTER, { username: 'Conta3', password: PASSWORD })
+    const res = await emit(a, EVENTS.ACCOUNT_HISTORY, {})
+    assert.deepEqual(res.stats, { played: 0, won: 0, lost: 0, abandoned: 0 })
+  })
+
+  test('an abandoned game lands in the history of the account that was in it', async () => {
+    const a = await client()
+    const b = await client()
+    const { token } = await emit(a, EVENTS.ACCOUNT_REGISTER, { username: 'Conta4', password: PASSWORD })
+    const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 2, visibility: 'public' })
+    await emit(a, EVENTS.ROOM_JOIN, { roomId, name: 'x' })
+    await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'B' })
+    await readyUp(a, b)
+    await waitFor(() => a.latest?.started && b.latest?.started)
+
+    a.disconnect() // p1 is on turn in round 1
+    const id = accountsDb.resume(token).id
+    await waitFor(() => accountsDb.historyFor(id).stats.abandoned === 1)
+  })
+
+  test('account preferences are saved and come back on the next sign-in', async () => {
+    const a = await client()
+    const registered = await emit(a, EVENTS.ACCOUNT_REGISTER, { username: 'Conta5', password: PASSWORD })
+    assert.deepEqual(registered.preferences, {})
+    assert.equal((await emit(a, EVENTS.ACCOUNT_PREFERENCES, { deckStyle: 'spanish' })).preferences.deckStyle, 'spanish')
+    assert.equal((await emit(a, EVENTS.ACCOUNT_PREFERENCES, { deckStyle: 'klingon' })).ok, false)
+
+    const b = await client()
+    const login = await emit(b, EVENTS.ACCOUNT_LOGIN, { username: 'conta5', password: PASSWORD })
+    assert.equal(login.preferences.deckStyle, 'spanish')
+
+    const guest = await client()
+    assert.equal((await emit(guest, EVENTS.ACCOUNT_PREFERENCES, { deckStyle: 'french' })).ok, false)
   })
 })

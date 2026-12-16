@@ -1,7 +1,11 @@
 import { io } from 'socket.io-client'
-import { writable } from 'svelte/store'
+import { get, writable } from 'svelte/store'
 import { EVENTS } from '../../../shared/events.js'
+import { accountSession } from './accountSession.js'
+import { deckStyle } from './deckStyle.js'
 import { session } from './session.js'
+
+export const account = writable(null) // { username } while signed in
 
 // Server state and round summaries, as stores the components subscribe to
 export const roomState = writable(null)
@@ -31,7 +35,7 @@ socket.on(EVENTS.ROUND_OVER, summary => {
   if (!summary.winner) roundSummary.set(summary)
 })
 
-socket.on('connect', resume)
+socket.on('connect', resumeAll)
 
 // Promise-based request: resolves with the server ack { ok, ... }
 export function request (event, payload) {
@@ -63,3 +67,65 @@ async function resume () {
   session.clear()
   notice.set('Sua partida anterior terminou enquanto você estava desconectado.')
 }
+
+// A signed-in socket gets its seat back from the account, anyone else from the saved seat token
+async function resumeAll () {
+  const rejoined = await resumeAccount()
+  if (!rejoined) await resume()
+}
+
+async function resumeAccount () {
+  const token = accountSession.get()
+  if (!token) return false
+  const res = await request(EVENTS.ACCOUNT_RESUME, { token })
+  if (!res.ok) {
+    accountSession.clear()
+    account.set(null)
+    return false
+  }
+  account.set({ username: res.username })
+  applyPreferences(res.preferences)
+  return Boolean(res.rejoined)
+}
+
+function signedIn (res) {
+  accountSession.save(res.token)
+  account.set({ username: res.username })
+  applyPreferences(res.preferences)
+  if (res.rejoined) session.clear() // the account found its own seat, so an old saved seat is stale
+}
+
+export async function register (username, password) {
+  const res = await request(EVENTS.ACCOUNT_REGISTER, { username, password })
+  if (res.ok) signedIn(res)
+  return res
+}
+
+export async function login (username, password) {
+  const res = await request(EVENTS.ACCOUNT_LOGIN, { username, password })
+  if (res.ok) signedIn(res)
+  return res
+}
+
+export async function logout () {
+  const res = await request(EVENTS.ACCOUNT_LOGOUT, {})
+  if (res.ok) {
+    accountSession.clear()
+    account.set(null)
+  }
+  return res
+}
+
+// The account's saved preferences win over this browser's. A new account inherits the browser's choice.
+function applyPreferences ({ deckStyle: saved }) {
+  if (saved) deckStyle.set(saved)
+  else request(EVENTS.ACCOUNT_PREFERENCES, { deckStyle: deckStyle.current })
+}
+
+// Changing the card art: always kept in this browser, and in the account when signed in
+export function chooseDeck (style) {
+  deckStyle.set(style)
+  if (get(account)) request(EVENTS.ACCOUNT_PREFERENCES, { deckStyle: style })
+}
+
+export const fetchHistory = () => request(EVENTS.ACCOUNT_HISTORY, {})

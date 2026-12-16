@@ -1,5 +1,11 @@
 // Socket event names. See docs/DECISIONS.md#shared-files-are-browser-safe
 export const EVENTS = Object.freeze({
+  ACCOUNT_HISTORY: 'account:history',
+  ACCOUNT_LOGIN: 'account:login',
+  ACCOUNT_LOGOUT: 'account:logout',
+  ACCOUNT_PREFERENCES: 'account:preferences',
+  ACCOUNT_REGISTER: 'account:register',
+  ACCOUNT_RESUME: 'account:resume',
   GAME_PAUSE: 'game:pause',
   GAME_PLAY: 'game:play',
   ROOM_ABANDONED: 'room:abandoned',

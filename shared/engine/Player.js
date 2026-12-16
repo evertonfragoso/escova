@@ -1,3 +1,5 @@
+import Card from './Card.js'
+
 export default class Player {
   constructor (id, name, team = null) {
     if (!id) throw new Error('Player id is required')
@@ -7,6 +9,25 @@ export default class Player {
     this.hand = []
     this.captured = []
     this.escovas = 0
+  }
+
+  static restore (data) {
+    const player = new Player(data.id, data.name, data.team)
+    player.hand = data.hand.map(Card.restore)
+    player.captured = data.captured.map(Card.restore)
+    player.escovas = data.escovas
+    return player
+  }
+
+  snapshot () {
+    return {
+      id: this.id,
+      name: this.name,
+      team: this.team,
+      hand: this.hand.map(card => card.toJSON()),
+      captured: this.captured.map(card => card.toJSON()),
+      escovas: this.escovas
+    }
   }
 
   // Clears round state; team, id and name persist across rounds

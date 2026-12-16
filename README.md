@@ -14,8 +14,10 @@ npm start          # builds the client, then serves the game on http://localhost
 To change the port, the empty-room grace period or the disconnect timeouts, set environment variables:
 
 ```bash
-PORT=8080 ROOM_GRACE_MS=60000 TURN_TIMEOUT_MS=120000 TURN_PAUSE_MAX_MS=300000 npm start
+DB_FILE=/var/lib/escova/escova.db PORT=8080 ROOM_GRACE_MS=60000 TURN_TIMEOUT_MS=120000 TURN_PAUSE_MAX_MS=300000 npm start
 ```
+
+**Note:** The `DB_FILE` file holds accounts, history and running games.
 
 ### Development
 
@@ -26,7 +28,7 @@ npm run dev        # game server on :3000 and Vite dev client on http://localhos
 ### Tests
 
 ```bash
-npm test                                  # unit, server and static tests
+npm test                                         # unit, server and static tests
 CHROME_PATH=/path/to/chromium npm run test:e2e   # real-browser test (opt-in)
 ```
 

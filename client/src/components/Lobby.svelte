@@ -7,10 +7,10 @@
     TARGET_SCORE,
     VISIBILITY
   } from '../../../shared/constants.js'
-  import { request, publicRooms, leaveRoom } from '../lib/connection.js'
+  import { request, publicRooms, leaveRoom, notice, account } from '../lib/connection.js'
   import { session } from '../lib/session.js'
-  import { notice } from '../lib/connection.js'
   import TeamPicker from './TeamPicker.svelte'
+  import AccountPanel from './AccountPanel.svelte'
 
   let { view = null } = $props()
 
@@ -21,6 +21,7 @@
 
   let visibility = $state(VISIBILITY.PRIVATE)
 
+  const playerName = $derived($account?.username ?? name.trim())
   const goalOk = $derived(Number.isInteger(goal) && goal >= MIN_TARGET_SCORE && goal <= MAX_TARGET_SCORE)
 
   async function create (capacity) {
@@ -36,7 +37,7 @@
   }
 
   async function join (roomId) {
-    const res = await request(EVENTS.ROOM_JOIN, { roomId: roomId.trim(), name: name.trim() })
+    const res = await request(EVENTS.ROOM_JOIN, { roomId: roomId.trim(), name: playerName })
     if (!res.ok) return (error = res.error)
     error = ''
     notice.set('')
@@ -58,16 +59,12 @@
     <h2 id="waiting-title">Aguardando jogadores</h2>
     <p>Código da sala: <strong class="font-mono text-lg">{view.roomId}</strong></p>
     <p class="muted">{view.players.length} de {view.capacity}. Meta: {view.targetScore} pontos.</p>
-    <!-- <ol class="seats" aria-label="Jogadores na sala">
-      {#each view.players as p (p.id)}
-        <li aria-current={p.id === view.you ? 'true' : undefined}>{p.name}</li>
-      {/each}
-    </ol> -->
     <TeamPicker {view} />
     <div><button type="button" class="btn" onclick={leave}>Sair da sala</button></div>
     <p class="error" role="alert">{error}</p>
   </section>
 {:else}
+  <AccountPanel />
   <section class="panel flex flex-col gap-5" aria-labelledby="lobby-title">
     <h2 id="lobby-title">Jogar</h2>
 
@@ -93,7 +90,7 @@
 
       <div class="flex flex-wrap gap-2">
         {#each PLAYER_COUNTS as n (n)}
-          <button type="button" class="btn btn-primary" onclick={() => create(n)} disabled={!name.trim() || !goalOk}>
+          <button type="button" class="btn btn-primary" onclick={() => create(n)} disabled={!playerName || !goalOk}>
             Nova sala ({n} jogadores)
           </button>
         {/each}
@@ -101,17 +98,19 @@
     </fieldset>
 
     <form class="flex flex-wrap items-end gap-3" onsubmit={submit}>
-      <label class="flex flex-col gap-1 text-sm font-medium">
-        Seu nome
-        <input
-          type="text"
-          placeholder="Seu nome"
-          maxlength="20"
-          autocomplete="nickname"
-          class="rounded-xl border border-stone-300 px-3 py-2 text-base focus:border-emerald-600 focus:outline-none"
-          bind:value={name}
-        />
-      </label>
+      {#if !$account}
+        <label class="flex flex-col gap-1 text-sm font-medium">
+          Seu nome
+          <input
+            type="text"
+            placeholder="Seu nome"
+            maxlength="20"
+            autocomplete="nickname"
+            class="rounded-xl border border-stone-300 px-3 py-2 text-base focus:border-emerald-600 focus:outline-none"
+            bind:value={name}
+          />
+        </label>
+      {/if}
 
       <label class="flex flex-col gap-1 text-sm font-medium">
         Código da sala
@@ -122,7 +121,7 @@
           bind:value={code}
         />
       </label>
-      <button type="submit" class="btn" disabled={!name.trim() || !code.trim()}>Entrar</button>
+      <button type="submit" class="btn" disabled={!playerName || !code.trim()}>Entrar</button>
     </form>
 
     <section class="flex flex-col gap-2" aria-labelledby="public-rooms-title">
@@ -132,7 +131,7 @@
           {#each $publicRooms as r (r.id)}
             <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-300 px-3 py-2 text-sm">
               <span><strong>{r.host}</strong> · {r.players}/{r.capacity} jogadores · meta {r.targetScore}</span>
-              <button type="button" class="btn" disabled={!name.trim()} onclick={() => join(r.id)}>Participar</button>
+              <button type="button" class="btn" disabled={!playerName} onclick={() => join(r.id)}>Participar</button>
             </li>
           {/each}
         </ul>

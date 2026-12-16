@@ -167,6 +167,26 @@ describe('Room', () => {
     assert.equal(room.isListed, true)
     assert.throws(() => room.abandon(), /not stalled/)
   })
+
+  test('an account holds one seat per room and is found by seatOfAccount', () => {
+    const room = new Room('r', 4)
+    room.join('Ana', 's1', 7)
+    assert.equal(room.seatOfAccount(7), 'p1')
+    assert.throws(() => room.join('Ana2', 's2', 7), /already seated/)
+    room.removePlayer('p1')
+    assert.equal(room.seatOfAccount(7), null)
+  })
+
+  test('gameRecord snapshots seats, accounts and points', () => {
+    const room = new Room('r', 2, { rng: seeded(40) })
+    room.join('A', 's1', 7)
+    room.join('B', 's2')
+    startRoom(room)
+    const record = room.gameRecord('abandoned')
+    assert.deepEqual(record.players.map(p => [p.seatId, p.accountId, p.points]), [['p1', 7, 0], ['p2', null, 0]])
+    assert.equal(record.status, 'abandoned')
+    assert.equal(record.winner, null)
+  })
 })
 
 describe('Room lobby', () => {
@@ -414,6 +434,15 @@ describe('RoomManager', () => {
       const rooms = new RoomManager({ newId: () => 't7' })
       const { room } = publicRoom(rooms)
       assert.throws(() => rooms.setStallPaused(room, 'p1', true), /Nobody/)
+    })
+
+    test('seatOf finds the room and seat an account holds', () => {
+      const rooms = new RoomManager({ newId: () => 'a1' })
+      const room = rooms.create(2)
+      room.join('Ana', 's1', 7)
+      assert.equal(rooms.seatOf(7).room, room)
+      assert.equal(rooms.seatOf(7).seatId, 'p1')
+      assert.equal(rooms.seatOf(8), null)
     })
   })
 })

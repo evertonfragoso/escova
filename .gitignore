@@ -159,3 +159,6 @@ vite.config.ts.timestamp-*
 # graphify skill
 graphify-out/cache
 graphify-out/.graphify*
+
+# DB
+data/

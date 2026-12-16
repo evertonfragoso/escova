@@ -16,7 +16,7 @@ Settings that only the server uses, such as the port and the grace period, are i
 
 ## Seat ids are public, tokens are secret
 
-Engine players use seat ids (`p1`–`p4`). Those ids appear in the game state that every seat receives.
+Engine players use seat ids (`p1`-`p4`). Those ids appear in the game state that every seat receives.
 
 A reconnect token is issued once, at join, and is never sent to other players. It is the only way to take a seat back. It is not the seat id, so an opponent who sees the state cannot take the seat.
 
@@ -83,6 +83,26 @@ The countdown is server-authoritative. The state carries `remainingMs` and clien
 ## Team choice and ready flags live in `Room`
 
 The ready flags and swap requests are lobby-only state in `Room` and are cleared when the game starts. The engine does not know about them. `Game` still derives teams from seat order, so `Room` orders the players by team before it creates the game.
+
+## Accounts are optional and live in SQLite
+
+Friends play with a code, so nobody is forced to sign up. `node:sqlite` needs no dependency. `createServer()` defaults to an in-memory DB, and `server/index.js` passes the file (`DB_FILE`). A DB failure is logged and never stops a game.
+
+## Passwords use scrypt, sessions are hashed tokens
+
+Built-in `crypto`, random salt, timing-safe compare. Session tokens are 32 random bytes, stored as SHA-256, valid 90 days.
+
+## Running games are saved after every change
+
+One JSON snapshot per started room in `live_rooms`. The engine state is small, so there's no replay log. `RoomManager` saves after every change, and a save failure never stops a game. A snapshot that fails to load is dropped, so one bad row can't keep the server from starting.
+
+## Schema changes are numbered migrations
+
+`Database` applies the entries of `MIGRATIONS` above `PRAGMA user_version`. Never edit a shipped entry, add a new one.
+
+## Deck style is a client preference
+
+Signed-in players also keep it in `accounts.preferences`, and it wins over the browser's on sign-in.
 
 ## Tests
 

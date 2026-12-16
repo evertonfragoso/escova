@@ -16,9 +16,13 @@ export default class Deck {
     return cards
   }
 
-  get size () {
-    return this.cards.length
+  static restore (cards, rng = Math.random) {
+    return new Deck(cards.map(Card.restore), rng)
   }
+
+  get size () { return this.cards.length }
+
+  snapshot () { return this.cards.map(card => card.toJSON()) }
 
   shuffle () {
     // Fisher-Yates shuffle: every order is equally likely

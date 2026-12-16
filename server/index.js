@@ -3,17 +3,24 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
 import { Server } from 'socket.io'
+import Accounts from './Accounts.js'
+import Database from './Database.js'
 import RoomManager from './RoomManager.js'
+import RoomStore from './RoomStore.js'
 import { config } from './config.js'
 import {
   EVENTS,
   createRoomSchema,
+  credentialsSchema,
   joinRoomSchema,
   playSchema,
+  loginSchema,
   pauseSchema,
+  preferencesSchema,
   readySchema,
   reconnectSchema,
   rematchSchema,
+  resumeAccountSchema,
   swapSchema,
   swapReplySchema,
   teamSchema
@@ -23,10 +30,10 @@ const LOBBY = 'lobby:public'
 
 // Validates the payload, then calls fn. Always answers the ack. See docs/DECISIONS.md#payloads-are-validated
 function handler (schema, fn) {
-  return (payload, ack) => {
+  return async (payload, ack) => {
     try {
       const data = schema ? schema.parse(payload) : payload
-      const result = fn(data) ?? {}
+      const result = (await fn(data)) ?? {}
       ack?.({ ok: true, ...result })
     } catch (err) {
       const error = err.name === 'ZodError' ? 'Invalid payload' : err.message
@@ -35,7 +42,7 @@ function handler (schema, fn) {
   }
 }
 
-export function createServer ({ rooms = new RoomManager() } = {}) {
+export function createServer ({ rooms = new RoomManager(), accounts = new Accounts() } = {}) {
   const app = express()
   // Serves the Svelte build. Run `npm run build` first (npm start does it for you).
   const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'client', 'dist')
@@ -44,9 +51,43 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
   const io = new Server(server)
   rooms.onChange = () => io.to(LOBBY).emit(EVENTS.ROOMS_PUBLIC, rooms.listPublic())
   rooms.onStallChange = room => broadcastState(room)
-  rooms.onAbandon = (room, dropped) => {
+  rooms.onAbandon = (room, dropped, record) => {
+    recordGame(record)
     broadcastState(room)
     io.to(room.id).emit(EVENTS.ROOM_ABANDONED, dropped)
+  }
+
+  rooms.restore()
+
+  // A database problem must never stop a game
+  function recordGame (record) {
+    try {
+      accounts.recordGame(record)
+    } catch (err) {
+      console.error('Could not record game:', err.message)
+    }
+  }
+
+  // Ties the socket to an account, and puts it back in the seat that account still holds
+  function signIn (socket, { account, token }) {
+    assertOutsideRoom(socket)
+    socket.data.account = account
+    socket.data.token = token
+    const seat = rooms.seatOf(account.id)
+    if (seat) {
+      seat.room.reattach(seat.seatId, socket.id)
+      bindSocket(socket, seat.room, seat.seatId)
+    }
+    return {
+      username: account.username,
+      token,
+      preferences: accounts.preferencesOf(account.id),
+      rejoined: seat ? { roomId: seat.room.id } : null
+    }
+  }
+
+  function assertOutsideRoom (socket) {
+    if (socket.data.roomId) throw new Error('Leave the room first')
   }
 
   // See docs/DECISIONS.md#each-seat-gets-its-own-view
@@ -89,8 +130,12 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
 
     socket.on(EVENTS.ROOM_JOIN, handler(joinRoomSchema, ({ roomId, name }) => {
       if (socket.data.roomId) throw new Error('Already in a room')
+      const account = socket.data.account ?? null
+      if (account && rooms.seatOf(account.id)) throw new Error('Account already has a seat in another room')
+      if (!account && accounts.isTaken(name)) throw new Error('That name belongs to an account')
+
       const room = rooms.get(roomId)
-      const { seatId, token } = room.join(name, socket.id)
+      const { seatId, token } = room.join(account?.username ?? name, socket.id, account?.id ?? null)
       bindSocket(socket, room, seatId)
       return { playerId: token, seatId, started: room.started }
     }))
@@ -157,6 +202,7 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
     socket.on(EVENTS.GAME_PLAY, handler(playSchema, ({ cardId, tableCardIds }) => {
       const { room, seatId } = session(socket)
       const summary = room.play(seatId, cardId, tableCardIds)
+      if (summary && room.game.isOver) recordGame(room.gameRecord('finished'))
       rooms.watch(room)
       broadcastState(room)
       if (summary) io.to(room.id).emit(EVENTS.ROUND_OVER, summary)
@@ -168,6 +214,37 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
       rooms.setStallPaused(room, seatId, paused)
       broadcastState(room)
       return {}
+    }))
+
+    socket.on(EVENTS.ACCOUNT_REGISTER, handler(credentialsSchema, async ({ username, password }) => {
+      assertOutsideRoom(socket)
+      return signIn(socket, await accounts.register(username, password))
+    }))
+
+    socket.on(EVENTS.ACCOUNT_LOGIN, handler(loginSchema, async ({ username, password }) => {
+      assertOutsideRoom(socket)
+      return signIn(socket, await accounts.login(username, password))
+    }))
+
+    socket.on(EVENTS.ACCOUNT_RESUME, handler(resumeAccountSchema, ({ token }) => {
+      return signIn(socket, { account: accounts.resume(token), token })
+    }))
+
+    socket.on(EVENTS.ACCOUNT_LOGOUT, handler(null, () => {
+      assertOutsideRoom(socket)
+      if (socket.data.token) accounts.logout(socket.data.token)
+      socket.data.account = null
+      socket.data.token = null
+    }))
+
+    socket.on(EVENTS.ACCOUNT_HISTORY, handler(null, () => {
+      if (!socket.data.account) throw new Error('Not signed in')
+      return accounts.historyFor(socket.data.account.id)
+    }))
+
+    socket.on(EVENTS.ACCOUNT_PREFERENCES, handler(preferencesSchema, patch => {
+      if (!socket.data.account) throw new Error('Not signed in')
+      return { preferences: accounts.updatePreferences(socket.data.account.id, patch) }
     }))
 
     socket.on('disconnect', () => {
@@ -189,6 +266,10 @@ export function createServer ({ rooms = new RoomManager() } = {}) {
 
 // Start only when run directly, not when imported by tests
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { server } = createServer()
+  const db = new Database({ file: config.dbFile })
+  const { server } = createServer({
+    accounts: new Accounts({ db }),
+    rooms: new RoomManager({ store: new RoomStore({ db }) })
+  })
   server.listen(config.port, () => console.log(`listening on :${config.port}`))
 }

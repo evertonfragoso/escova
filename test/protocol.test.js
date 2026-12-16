@@ -2,8 +2,11 @@ import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   createRoomSchema,
+  credentialsSchema,
+  loginSchema,
   pauseSchema,
   playSchema,
+  preferencesSchema,
   readySchema,
   swapReplySchema,
   swapSchema,
@@ -56,5 +59,20 @@ describe('protocol schemas use shared constants', () => {
     assert.equal(readySchema.safeParse({ ready: 'yes' }).success, false)
     assert.equal(swapSchema.safeParse({ seatId: 'p2' }).success, true)
     assert.equal(swapReplySchema.safeParse({ seatId: 'p2' }).success, false)
+  })
+
+  test('account payloads: username and password rules', () => {
+    const ok = { username: 'Ana_1', password: 'correct horse' }
+    assert.equal(credentialsSchema.safeParse(ok).success, true)
+    assert.equal(credentialsSchema.safeParse({ ...ok, username: 'ab' }).success, false)
+    assert.equal(credentialsSchema.safeParse({ ...ok, username: 'a b c' }).success, false)
+    assert.equal(credentialsSchema.safeParse({ ...ok, password: 'short' }).success, false)
+    assert.equal(loginSchema.safeParse({ username: 'x', password: 'y' }).success, true)
+  })
+
+  test('preferences: a patch may carry any known key, and only valid values', () => {
+    assert.equal(preferencesSchema.safeParse({}).success, true)
+    assert.equal(preferencesSchema.safeParse({ deckStyle: 'spanish' }).success, true)
+    assert.equal(preferencesSchema.safeParse({ deckStyle: 'klingon' }).success, false)
   })
 })

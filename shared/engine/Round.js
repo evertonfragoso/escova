@@ -1,3 +1,4 @@
+import Card from './Card.js'
 import Deck from './Deck.js'
 import { isValidCapture, isEscova } from './rules.js'
 import { HAND_SIZE, START_TABLE_SIZE, PLAYER_COUNTS, TAKE_SUM } from '../constants.js'
@@ -27,6 +28,19 @@ export default class Round {
     return this.deck.size === 0 && this.players.every(p => p.hand.length === 0)
   }
 
+  // Rebuilds a round without dealing again. The players are the game's own seats.
+  static restore (data, players, rng) {
+    return Object.assign(Object.create(Round.prototype), {
+      players,
+      deck: Deck.restore(data.deck, rng),
+      handSize: data.handSize,
+      table: data.table.map(Card.restore),
+      turnIndex: data.turnIndex,
+      lastCapturer: data.lastCapturer,
+      log: data.log
+    })
+  }
+
   _dealInitial (startTableSize) {
     this.table.push(...this.deck.draw(startTableSize))
     this._dealHands()
@@ -49,6 +63,17 @@ export default class Round {
   _advanceTurn () {
     this.turnIndex = (this.turnIndex + 1) % this.players.length
     if (this.players.every(p => p.hand.length === 0)) this._dealHands()
+  }
+
+  snapshot () {
+    return {
+      handSize: this.handSize,
+      turnIndex: this.turnIndex,
+      lastCapturer: this.lastCapturer,
+      table: this.table.map(card => card.toJSON()),
+      deck: this.deck.snapshot(),
+      log: this.log
+    }
   }
 
   // Play a card from hand. tableCardIds is the set of table cards the player

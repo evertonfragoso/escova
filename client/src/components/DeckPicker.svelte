@@ -1,5 +1,6 @@
 <script>
   import { DECK_STYLES } from '../../../shared/constants.js'
+  import { chooseDeck } from '../lib/connection.js'
   import { deckStyle } from '../lib/deckStyle.js'
 
   const LABELS = { french: 'Francês', spanish: 'Espanhol' }
@@ -10,7 +11,7 @@
   <select
     class="rounded-xl border border-stone-300 bg-white px-2 py-1"
     value={$deckStyle}
-    onchange={e => deckStyle.set(e.currentTarget.value)}
+    onchange={e => chooseDeck(e.currentTarget.value)}
   >
     {#each DECK_STYLES as style (style)}
       <option value={style}>{LABELS[style]}</option>

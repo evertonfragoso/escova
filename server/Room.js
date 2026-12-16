@@ -12,10 +12,6 @@ import {
 } from '../shared/constants.js'
 
 export default class Room {
-  static _isValidPlayerCount (n) { return PLAYER_COUNTS.includes(n) }
-  static _isValidTargetScore (n) { return (Number.isInteger(n) && n >= MIN_TARGET_SCORE && n <= MAX_TARGET_SCORE) }
-  static _isValidVisibility (v) { return VISIBILITIES.includes(v) }
-
   constructor (id, capacity, { rng = Math.random, targetScore = TARGET_SCORE, visibility = VISIBILITY.PRIVATE } = {}) {
     if (!Room._isValidPlayerCount(capacity)) throw new Error(`Room capacity must be ${PLAYER_COUNTS.join(' or ')}`)
     if (!Room._isValidTargetScore(targetScore)) throw new Error(`Target score must be ${MIN_TARGET_SCORE} to ${MAX_TARGET_SCORE}`)
@@ -29,11 +25,27 @@ export default class Room {
     this.players = []
     this.game = null
     this.nextSeat = 1
+    this.accountIds = new Map() // seat id -> account id, for seats held by a signed-in player
     this.ready = new Set() // seat ids that checked "ready" in the lobby
     this.swaps = new Map() // requester seat id -> { to, status: 'pending' | 'declined' }
     this.tokens = new Map() // secret token -> seat id
     this.sockets = new Map() // seat id -> live socket id (absent = disconnected)
     this.rematchVotes = new Map() // seat id -> swap vote after the game. See docs/RULES.md#after-the-game
+  }
+
+  static _isValidPlayerCount (n) { return PLAYER_COUNTS.includes(n) }
+  static _isValidTargetScore (n) { return (Number.isInteger(n) && n >= MIN_TARGET_SCORE && n <= MAX_TARGET_SCORE) }
+  static _isValidVisibility (v) { return VISIBILITIES.includes(v) }
+  // Every seat comes back offline. Tokens and accounts find their seat again.
+  static restore (data, { rng = Math.random } = {}) {
+    const room = new Room(data.id, data.capacity, { rng, targetScore: data.targetScore, visibility: data.visibility })
+    room.nextSeat = data.nextSeat
+    room.game = Game.restore(data.game, rng)
+    room.players = room.game.players
+    room.tokens = new Map(data.tokens)
+    room.accountIds = new Map(data.accountIds)
+    room.rematchVotes = new Map(data.rematchVotes)
+    return room
   }
 
   get isEmpty () { return this.players.length === 0 }
@@ -68,6 +80,22 @@ export default class Room {
     }
   }
 
+  // Only a started room is saved: a lobby has no seat worth keeping once its sockets are gone.
+  // See docs/DECISIONS.md#running-games-are-saved-after-every-change
+  snapshot () {
+    return {
+      id: this.id,
+      capacity: this.capacity,
+      targetScore: this.targetScore,
+      visibility: this.visibility,
+      nextSeat: this.nextSeat,
+      tokens: [...this.tokens],
+      accountIds: [...this.accountIds],
+      rematchVotes: [...this.rematchVotes],
+      game: this.game.snapshot()
+    }
+  }
+
   // A public game whose seat on turn never came back: no result, and the room reopens as a lobby.
   // See docs/RULES.md#disconnects
   abandon () {
@@ -81,16 +109,25 @@ export default class Room {
   }
 
   // See docs/RULES.md#players-and-teams
-  join (name, socketId) {
+  join (name, socketId, accountId = null) {
     if (this.started) throw new Error('Game already started')
     if (this.isFull) throw new Error('Room is full')
+    if (accountId !== null && this.seatOfAccount(accountId)) throw new Error('Account already seated in this room')
 
     const seatId = `p${this.nextSeat++}`
     const token = randomUUID()
     this.players.push(new Player(seatId, name, this._emptierTeam()))
     this.tokens.set(token, seatId)
     this.sockets.set(seatId, socketId)
+    if (accountId !== null) this.accountIds.set(seatId, accountId)
     return { seatId, token }
+  }
+
+  seatOfAccount (accountId) {
+    for (const [seatId, id] of this.accountIds) {
+      if (id === accountId) return seatId
+    }
+    return null
   }
 
   // Lobby: move to a team with a free slot
@@ -196,8 +233,33 @@ export default class Room {
   reconnect (token, socketId) {
     const seatId = this.tokens.get(token)
     if (!seatId) throw new Error('Unknown player token')
-    this.sockets.set(seatId, socketId)
+    this.reattach(seatId, socketId)
     return seatId
+  }
+
+  // Puts a seat on a new socket. The old socket, if still alive, stops being the seat's owner.
+  reattach (seatId, socketId) {
+    this.sockets.set(seatId, socketId)
+  }
+
+  // What the history keeps about a game. Call while the game and its seats still exist.
+  gameRecord (status) {
+    const pointsOf = seatId => this.game.history
+      .reduce((n, round) => n + (round.players.find(p => p.id === seatId)?.points ?? 0), 0)
+    return {
+      status,
+      capacity: this.capacity,
+      targetScore: this.targetScore,
+      winner: this.game.winner,
+      scores: { ...this.game.scores },
+      players: this.players.map(p => ({
+        seatId: p.id,
+        name: p.name,
+        team: p.team,
+        accountId: this.accountIds.get(p.id) ?? null,
+        points: pointsOf(p.id)
+      }))
+    }
   }
 
   // Returns the seat whose socket dropped. See docs/DECISIONS.md#one-socket-per-seat
@@ -220,6 +282,7 @@ export default class Room {
     this.sockets.delete(seatId)
     this.ready.delete(seatId)
     this.swaps.delete(seatId)
+    this.accountIds.delete(seatId)
     this._pruneSwaps()
   }
 

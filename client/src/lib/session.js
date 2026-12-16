@@ -3,11 +3,7 @@ const KEY = 'escova.session'
 
 export const session = {
   get () {
-    try {
-      return JSON.parse(localStorage.getItem(KEY))
-    } catch {
-      return null
-    }
+    try { return JSON.parse(localStorage.getItem(KEY)) } catch { return null }
   },
   save (roomId, playerId) {
     localStorage.setItem(KEY, JSON.stringify({ roomId, playerId }))

@@ -11,6 +11,8 @@ export default class Card {
     this.value = RANK_VALUE[this.rank]
   }
 
+  static restore ({ rank, suit }) { return new Card(rank, suit) }
+
   isSeteBelo () {
     return this.rank === SETE_BELO.rank && this.suit === SETE_BELO.suit
   }

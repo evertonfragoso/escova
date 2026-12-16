@@ -1,4 +1,5 @@
 import Deck from './Deck.js'
+import Player from './Player.js'
 import Round from './Round.js'
 import { scoreRound, attributeRound } from './scoring.js'
 import { TARGET_SCORE, TEAMS, PLAYER_COUNTS } from '../constants.js'
@@ -20,8 +21,29 @@ export default class Game {
     this.winner = null
   }
 
+  static restore (data, rng) {
+    const players = data.players.map(Player.restore)
+    const game = new Game(players, { targetScore: data.targetScore, rng })
+    game.scores = data.scores
+    game.history = data.history
+    game.winner = data.winner
+    game.round = data.round ? Round.restore(data.round, players, rng) : null
+    return game
+  }
+
   get isOver () {
     return this.winner !== null
+  }
+
+  snapshot () {
+    return {
+      targetScore: this.targetScore,
+      scores: this.scores,
+      history: this.history,
+      winner: this.winner,
+      players: this.players.map(p => p.snapshot()),
+      round: this.round?.snapshot() ?? null
+    }
   }
 
   startRound () {

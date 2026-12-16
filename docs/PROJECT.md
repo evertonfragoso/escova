@@ -35,59 +35,66 @@ Verified: 99 unit and server tests, and 3 browser tests (Chromium). A full game 
 | Validation | zod 4 (socket payloads) |
 | Client | Svelte 5 (runes), Vite 6 |
 | Styling | Tailwind CSS 4, through `@tailwindcss/vite` |
+| Database | Accounts, sessions, game history and running games live in SQLite (`node:sqlite`). Lobbies live in memory. |
 | Tests | Node's built-in test runner, `socket.io-client` for socket tests, `playwright-core` for browser tests |
 
-No database. Rooms and games live in memory.
+Rooms and games live in memory. Accounts, sessions and game history live in SQLite (node:sqlite).
 
 ## Layout
 
 ```
-shared/          Used by the server and the browser. Browser-safe.
-  constants.js     Every game rule value and limit (single source of truth)
-  events.js        Socket event names (no imports)
-  protocol.js      zod schemas for socket payloads
-  engine/          Pure game logic, no I/O
-    Card.js          A card: rank, suit, value
-    Deck.js          40-card deck, shuffle, draw (injectable rng)
-    Game.js          Rounds in a row, scores, winner, history
-    Player.js        A seat: hand, captured cards, escovas, public view
-    Round.js         One round: turns, plays, captures, dealing, round end
-    rules.js         Capture validation and escova detection
-    scoring.js       Round scoring by team, and attribution to players
+shared/           Used by the server and the browser. Browser-safe.
+  constants.js      Every game rule value and limit (single source of truth)
+  events.js         Socket event names (no imports)
+  protocol.js       zod schemas for socket payloads
+  engine/           Pure game logic, no I/O
+    Card.js           A card: rank, suit, value
+    Deck.js           40-card deck, shuffle, draw (injectable rng)
+    Game.js           Rounds in a row, scores, winner, history
+    Player.js         A seat: hand, captured cards, escovas, public view
+    Round.js          One round: turns, plays, captures, dealing, round end
+    rules.js          Capture validation and escova detection
+    scoring.js        Round scoring by team, and attribution to players
 
-server/          Socket server. Node only.
-  config.js        Server settings from environment variables
-  index.js         Express + Socket.IO, event handlers, serves client/dist
-  Room.js          One room: seats, tokens, sockets, game, rematch, leave
-  RoomManager.js   Creates, finds and removes rooms; cleanup timers
-  StallClock.js    Countdown for a seat holding a public game up. Pausable, with a capped pause budget
+server/           Socket server. Node only.
+  config.js         Server settings from environment variables
+  index.js          Express + Socket.IO, event handlers, serves client/dist
+  Accounts.js       Accounts, sessions, preferences and game history (SQLite)
+  Database.js       SQLite connection and numbered schema migrations
+  RoomStore.js      Saves running games so they survive a restart
+  Room.js           One room: seats, tokens, sockets, game, rematch, leave
+  RoomManager.js    Creates, finds and removes rooms; cleanup timers
+  StallClock.js     Countdown for a seat holding a public game up. Pausable, with a capped pause budget
 
-client/          Svelte + Vite app
+client/           Svelte + Vite app
   index.html
-  public/          Served as-is: favicon, card images, background, badges
+  public/           Served as-is: favicon, card images, background, badges
   src/
-    main.js          Mounts the app and imports the CSS
-    App.svelte       Chooses lobby or board, and which end dialog shows
+    main.js           Mounts the app and imports the CSS
+    App.svelte        Chooses lobby or board, and which end dialog shows
     components/
-      Board.svelte        The game screen: scores, seats, table, hand, actions, captured
-      CardView.svelte     One card (a button when playable, a labelled image otherwise)
-      DeckPicker.svelte   Dropdown to choose the card art (French or Spanish)
-      DeckPile.svelte     Visual deck pile with the count (visual only)
-      GameOver.svelte     Game-end dialog: totals, rematch, leave
-      Lobby.svelte        Create or join a room; waiting room
-      RoundOver.svelte    Round-end dialog
-      ScoreTable.svelte   Points table shared by both dialogs
-      StallBanner.svelte  Disconnect countdown with pause and resume
-      TeamPicker.svelte   Team columns, ready checkbox, swap requests
+      AccountPanel.svelte     Sign in, register, sign out, open the history
+      Board.svelte            The game screen: scores, seats, table, hand, actions, captured
+      CardView.svelte         One card (a button when playable, a labelled image otherwise)
+      DeckPicker.svelte       Dropdown to choose the card art (French or Spanish)
+      DeckPile.svelte         Visual deck pile with the count (visual only)
+      GameOver.svelte         Game-end dialog: totals, rematch, leave
+      HistoryDialog.svelte    Past games and win/loss totals for the account
+      Lobby.svelte            Create or join a room; waiting room
+      RoundOver.svelte        Round-end dialog
+      ScoreTable.svelte       Points table shared by both dialogs
+      StallBanner.svelte      Disconnect countdown with pause and resume
+      TeamPicker.svelte       Team columns, ready checkbox, swap requests
     lib/
-      connection.js  The socket, stores for server state, request helper, leave
-      deckStyle.js   This browser's card art choice (localStorage), applied to <html data-deck>
-      session.js     Remembers this browser's seat (localStorage)
-      view.js        Button rules, selection cleanup, which dialog to show
-    styles/app.css   Tailwind layer, card sprite offsets, table and seat styles
+      accountSession.js   This browser's sign-in token (localStorage)
+      connection.js       The socket, stores for server state, request helper, leave and the account sign-in with its saved preferences
+      deckStyle.js        This browser's card art choice (localStorage), applied to <html data-deck> also saved to the account when signed in
+      session.js          Remembers this browser's seat (localStorage)
+      view.js             Button rules, selection cleanup, which dialog to show
+    styles/app.css    Tailwind layer, card sprite offsets, table and seat styles
 
-test/            Unit, server, static, and browser tests (see Testing)
-docs/            RULES.md, DECISIONS.md, PROJECT.md (this file)
+test/           Unit, server, static, and browser tests (see Testing)
+docs/           RULES.md, DECISIONS.md, PROJECT.md (this file)
 ```
 
 ## Running it
@@ -104,6 +111,7 @@ Settings in `server/config.js`:
 - `ROOM_GRACE_MS`, default 10 minutes. A started game with nobody connected is removed after this.
 - `TURN_TIMEOUT_MS`, default 2 minutes. A public game whose seat on turn is disconnected is abandoned after this.
 - `TURN_PAUSE_MAX_MS`, default 5 minutes. The total time another player can pause that countdown, per stalled seat.
+- `DB_FILE`, default `data/escova.db`. The SQLite file with accounts, sessions, game history and running games. It is created, folder included, on first start, and upgraded in place when a new version adds tables. Stop the server before copying it as a backup. Delete it to wipe everything, or set it to `:memory:` for a run that keeps nothing.
 
 ## Testing
 
@@ -154,10 +162,14 @@ Ordered as the owner has asked, unless noted.
 3. **Deploy setup.** A Dockerfile or Procfile, and more settings in `server/config.js`.
 4. **Polish pass.** Spacing, mobile layout, reduced-motion support.
 5. **Brave run.** Run `test:e2e` with `CHROME_PATH=/usr/bin/brave-browser-stable` and record the result.
+6. **Bot players.** Add an option to place a Bot player to fill in an empty space.
+7. **Show selected cards.** Opponents can see player selected table cards before they submit a capture or discard.
+8. **DB viewer.** Add a DB viwer endpoint to see tables contents, with a token authentication: server console shows a password token/hash to be used in browser in order the see DB
+9. **Deploy back and front end separately**: Add steps to deploy the frontend to GH pages and also the backend to the chosen service (to be determined)
 
 ## Known limits
 
-- In-memory only. A restart clears every room.
+- Lobbies are not saved. A game that was running survives a restart, but every seat starts offline and the usual disconnect timers apply.
 - One server process. Rooms cannot be shared across processes.
 - No accounts. A seat is held by a token in the browser's localStorage.
 - The game-over dialog and rematch are covered only at server level and in unit tests.
@@ -165,6 +177,9 @@ Ordered as the owner has asked, unless noted.
 - An abandoned game leaves no record. History needs accounts.
 - A player who comes back after their game ended is told only that it ended. The server cannot tell an abandoned game from a grace-removed room or a restart.
 - The pause budget is per stalled seat, not per player.
+- no password change, reset or account deletion
+- the login throttle is in memory and resets on restart
+- `node:sqlite` is still marked experimental on the current project node version.
 
 ## History of notable decisions
 

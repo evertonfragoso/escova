@@ -10,6 +10,7 @@ export default class RoomManager {
     graceMs = config.roomGraceMs,
     turnTimeoutMs = config.turnTimeoutMs,
     turnPauseMaxMs = config.turnPauseMaxMs,
+    store = null,
     onChange = () => {},
     onAbandon = () => {},
     onStallChange = () => {}
@@ -19,6 +20,7 @@ export default class RoomManager {
     this.graceMs = graceMs
     this.turnTimeoutMs = turnTimeoutMs
     this.turnPauseMaxMs = turnPauseMaxMs
+    this.store = store
     this.rooms = new Map()
     this.timers = new Map() // room id -> cleanup timer
     this.stalls = new Map() // room id -> { seatId, timer } for a seat on turn that dropped
@@ -48,19 +50,22 @@ export default class RoomManager {
     clearTimeout(this.timers.get(roomId))
     this.timers.delete(roomId)
     this._clearStall(roomId)
+    this.store?.delete(roomId)
     this.rooms.delete(roomId)
   }
 
-  // Call after every connect or disconnect in a room
+  // Call after every connect, disconnect, leave or ready in a room
   refresh (room) {
     this._reconcile(room)
     this._reconcileStall(room)
+    this._persist(room)
     this.onChange()
   }
 
   // Call after every play: the new seat on turn may be one that already dropped
   watch (room) {
     this._reconcileStall(room)
+    this._persist(room)
   }
 
   // What the clients need to draw the countdown, or null when nobody is being waited for
@@ -74,6 +79,41 @@ export default class RoomManager {
     if (!clock) throw new Error('Nobody is being waited for')
     if (paused) clock.pause(seatId)
     else clock.resume()
+  }
+
+  seatOf (accountId) {
+    for (const room of this.rooms.values()) {
+      const seatId = room.seatOfAccount(accountId)
+      if (seatId) return { room, seatId }
+    }
+    return null
+  }
+
+  // Brings back the games that were running when the server stopped. Every seat starts offline,
+  // so refresh starts the grace timer, and the turn timer for a public game.
+  restore () {
+    if (!this.store) return
+    for (const { id, data } of this.store.loadAll()) {
+      try {
+        const room = Room.restore(JSON.parse(data), { rng: this.rng })
+        this.rooms.set(room.id, room)
+        this.refresh(room)
+      } catch (err) {
+        console.error(`Dropping saved room ${id}: ${err.message}`)
+        this.store.delete(id)
+      }
+    }
+  }
+
+  // A started room is saved, anything else (lobby, removed) is not. A storage problem never stops a game.
+  _persist (room) {
+    if (!this.store || !this.rooms.has(room.id)) return
+    try {
+      if (room.started) this.store.save(room)
+      else this.store.delete(room.id)
+    } catch (err) {
+      console.error(`Could not save room ${room.id}: ${err.message}`)
+    }
   }
 
   // One timer per stalled room, tied to the seat that is holding the game up.
@@ -104,9 +144,10 @@ export default class RoomManager {
     this._clearStall(room.id)
     if (!room.isStalled) return
 
+    const record = room.gameRecord('abandoned') // before abandon() removes the seats
     const dropped = room.abandon()
     this.refresh(room) // an empty lobby is removed here, a lobby with players is listed again
-    this.onAbandon(room, dropped)
+    this.onAbandon(room, dropped, record)
   }
 
   _reconcile (room) {
