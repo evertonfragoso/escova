@@ -31,6 +31,7 @@ A socket is bound to one seat. If the same seat reconnects on a new socket, the 
 ## Room cleanup
 
 - An empty lobby is removed as soon as it is refreshed.
+- A room that was created but never joined is removed after `UNJOINED_ROOM_MS` (1 minute by default). Creating and joining are two separate requests, so a failed join would otherwise leave an empty room in memory forever.
 - A started game with nobody connected is removed after the grace period (10 minutes by default, set in `server/config.js`).
 - Any reconnect during the grace period cancels the removal.
 
@@ -72,7 +73,7 @@ Idle sockets sit in a `lobby:public` channel. `RoomManager.refresh` already runs
 
 ## Deck style is a client preference
 
-It lives in localStorage, per browser, and never touches the server. The CSS describes each sheet's grid, one cell's aspect ratio and row/column maps, and uses percentages, so the sheet's pixel size is irrelevant.
+It lives in localStorage, per browser. Signed-in players also keep it in `accounts.preferences`, which wins over the browser's choice on sign-in. A new account inherits the browser's choice. The CSS describes each sheet's grid, one cell's aspect ratio and row/column maps, and uses percentages, so the sheet's pixel size is irrelevant.
 
 ## Abandoned games
 
@@ -92,6 +93,10 @@ Friends play with a code, so nobody is forced to sign up. `node:sqlite` needs no
 
 Built-in `crypto`, random salt, timing-safe compare. Session tokens are 32 random bytes, stored as SHA-256, valid 90 days.
 
+## Login lockout is per username and client address
+
+Five failures lock one username from one `socket.handshake.address` for 10 minutes. Keying by username alone would let anyone lock another player out. The counts live in memory, and expired entries are dropped on the next failure. Behind a reverse proxy the address is the proxy's, so reading the real client address is a deploy decision (see the open items in [PROJECT.md](PROJECT.md)).
+
 ## Running games are saved after every change
 
 One JSON snapshot per started room in `live_rooms`. The engine state is small, so there's no replay log. `RoomManager` saves after every change, and a save failure never stops a game. A snapshot that fails to load is dropped, so one bad row can't keep the server from starting.
@@ -99,10 +104,6 @@ One JSON snapshot per started room in `live_rooms`. The engine state is small, s
 ## Schema changes are numbered migrations
 
 `Database` applies the entries of `MIGRATIONS` above `PRAGMA user_version`. Never edit a shipped entry, add a new one.
-
-## Deck style is a client preference
-
-Signed-in players also keep it in `accounts.preferences`, and it wins over the browser's on sign-in.
 
 ## Tests
 

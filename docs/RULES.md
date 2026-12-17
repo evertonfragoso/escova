@@ -7,8 +7,8 @@ Everything here is the game as it is coded. Where a rule was decided during deve
 - Accounts are optional. A guest types a name each time and has no history.
 - An account is a username (3-20 letters, digits, `_` or `-`, unique ignoring case) and a password (8-128 characters). The username is the player's name in every room. A guest cannot use a registered name.
 - An account holds one seat at a time. Signing in on another connection moves the seat there, so a player who dropped can rejoin from any device before the timeout.
-- Every finished and every abandoned game is recorded for each seat. Guests are recorded without an account. Winning team = win, other team = loss. An abandoned game is neither.
-- Five wrong passwords lock a username for 10 minutes.
+- Every game that ends normally, and every public game abandoned by the turn timeout (see Disconnects), is recorded for each seat. Guests are recorded without an account. Winning team = win, other team = loss. An abandoned game is neither. An unfinished game removed by the grace timer is not recorded.
+- Five wrong passwords for one username from one client address lock that pair for 10 minutes. The same username from another address is not locked. The count is kept in memory and resets on restart.
 - An account keeps its deck style choice. It is applied when the player signs in, and a new account starts from the browser's current choice.
 
 ## Players and teams
@@ -73,7 +73,7 @@ Team points are split among the players of the team, so the players add up to th
 - 7 de ouros goes to the player who captured it.
 - Most cards goes to the team member who captured the most cards.
 - Most diamonds goes to the team member who captured the most diamonds.
-- Primeira goes to the team member who captured the single highest seven.
+- Primeira goes to the team member who captured the card with the highest primeira value (a 7 beats a 6, and so on).
 - Ties within a team go to the first player in seat order.
 
 ## Winning the game
@@ -86,7 +86,7 @@ Team points are split among the players of the team, so the players add up to th
 
 - A room is for 2 or 4 players.
 - The game starts when the room is full and every player has checked ready. Changing team or swapping clears the ready flag of the players who moved.
-- A room is public or private, chosen when it is created (default private). A public room is listed while it is an open lobby, and a private room is joined only with its code. A player can leave a lobby. A room with no players is removed at once.
+- A room is public or private, chosen when it is created (default private). A public room is listed while it is an open lobby, and a private room is joined only with its code. A player can leave a lobby. A room with no players is removed at once, and a room nobody joins within `UNJOINED_ROOM_MS` (default 1 minute) is removed too.
 
 ## Disconnects
 
@@ -104,7 +104,7 @@ Team points are split among the players of the team, so the players add up to th
 
 - The game-over dialog shows the final scores, each player's points across the game, and the rounds.
 - Each seat votes to play again. The game restarts when every seat has voted.
-- Partners swap only if every seat votes to swap... seats 2 and 3 trade teams.
+- Partners swap only if every seat votes to swap, and only in 4-player games. Seats 2 and 3 then trade teams, so every player gets a new partner.
 - A player may leave to the lobby instead. The room then waits for new players, and a full room starts again.
 
 ## Persistence

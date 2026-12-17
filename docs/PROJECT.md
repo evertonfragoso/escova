@@ -24,7 +24,17 @@ Built in this order (the committed plan):
 7. Client on the new protocol
 8. Svelte and Vite client, then Tailwind styling
 
-Verified: 99 unit and server tests, and 3 browser tests (Chromium). A full game was played by hand in the browser and worked.
+Available to players today, all reachable from the UI:
+- Create or join a room for 2 or 4 players: private (joined by code) or public (listed in the lobby). Choose a team, ask an opponent to swap, check ready.
+- Play rounds with captures, discards, escovas and full scoring. Round-over and game-over dialogs show a per-player breakdown.
+- Rematch (with an optional partner swap, 4 players only) or leave to the lobby.
+- Reconnect after a reload or a drop. A public game waiting for a dropped player shows a countdown that any player can pause.
+- Optional accounts with game history, and a French or Spanish card deck.
+- A running game survives a server restart.
+
+Not built yet: open items 6 to 9 below (bots, selected cards visible to opponents, DB viewer, split deploy).
+
+Verified on 2026-12-17 (branch `overhaul`, commit `02edcc1`): `npm run lint` is clean and `npm test` runs 173 tests, of which 170 pass and 3 browser tests are skipped because `CHROME_PATH` was not set. The browser tests were not re-run in that check. Earlier, a full game was played by hand in the browser; that was not repeated.
 
 ## Stack
 
@@ -33,12 +43,10 @@ Verified: 99 unit and server tests, and 3 browser tests (Chromium). A full game 
 | Runtime | Node.js 22 or newer, native ES modules (`"type": "module"`) |
 | Server | Express 5, Socket.IO 4 |
 | Validation | zod 4 (socket payloads) |
-| Client | Svelte 5 (runes), Vite 6 |
+| Client | Svelte 5 (runes), Vite 8 |
 | Styling | Tailwind CSS 4, through `@tailwindcss/vite` |
 | Database | Accounts, sessions, game history and running games live in SQLite (`node:sqlite`). Lobbies live in memory. |
 | Tests | Node's built-in test runner, `socket.io-client` for socket tests, `playwright-core` for browser tests |
-
-Rooms and games live in memory. Accounts, sessions and game history live in SQLite (node:sqlite).
 
 ## Layout
 
@@ -95,6 +103,8 @@ client/           Svelte + Vite app
 
 test/           Unit, server, static, and browser tests (see Testing)
 docs/           RULES.md, DECISIONS.md, PROJECT.md (this file)
+.github/workflows/ci.yml    Lint and test on every push and pull request
+graphify-out/               Generated code knowledge graph (see CLAUDE.md). Do not edit by hand.
 ```
 
 ## Running it
@@ -110,18 +120,22 @@ Settings in `server/config.js`:
 - `PORT`, default 3000
 - `ROOM_GRACE_MS`, default 10 minutes. A started game with nobody connected is removed after this.
 - `TURN_TIMEOUT_MS`, default 2 minutes. A public game whose seat on turn is disconnected is abandoned after this.
-- `TURN_PAUSE_MAX_MS`, default 5 minutes. The total time another player can pause that countdown, per stalled seat.
+- `TURN_PAUSE_MAX_MS`, default 5 minutes. The total time another player can pause that countdown, per stall.
+- `UNJOINED_ROOM_MS`, default 1 minute. A room that was created but never joined is removed after this.
 - `DB_FILE`, default `data/escova.db`. The SQLite file with accounts, sessions, game history and running games. It is created, folder included, on first start, and upgraded in place when a new version adds tables. Stop the server before copying it as a backup. Delete it to wipe everything, or set it to `:memory:` for a run that keeps nothing.
 
 ## Testing
 
 ```bash
+npm run lint                                      # ESLint
 npm test                                          # unit, server, static (runs vite build first)
 CHROME_PATH=/path/to/chromium npm run test:e2e    # browser tests (opt-in)
 ```
 
 - `CHROME_PATH` can point to any Chromium-based browser. Owner uses Brave: `/usr/bin/brave-browser-stable`. Brave has not been run through the suite yet.
 - Browser tests fail on any HTTP error or JS error on any page.
+- `npm run lint` runs ESLint (neostandard plus the Svelte rules). `shared/` gets browser globals only, so Node-only code there fails lint.
+- CI (`.github/workflows/ci.yml`) runs `npm run lint` and `npm test` with Chrome on every push and pull request. `CHROME_PATH` is set there, so the browser tests run too.
 - Engine tests use seeded random generators, so every game is repeatable.
 
 ## Files you should not change without reading the docs
@@ -159,27 +173,28 @@ Ordered as the owner has asked, unless noted.
 
 1. **Game-over browser test.** Play a full game through the UI, including the rematch, the breakdown table, and leaving to the lobby. The server side is tested. The UI is not.
 2. **Captured-card browser check.** A real capture, then the captured-cards disclosure.
-3. **Deploy setup.** A Dockerfile or Procfile, and more settings in `server/config.js`.
+3. **Deploy setup.** A Dockerfile or Procfile, and more settings in `server/config.js`. Behind a reverse proxy, `socket.handshake.address` is the proxy's address, so the login lockout would treat every player as one source. Decide how to read the real client address (for example `X-Forwarded-For`, trusted from the proxy only) before deploying.
 4. **Polish pass.** Spacing, mobile layout, reduced-motion support.
 5. **Brave run.** Run `test:e2e` with `CHROME_PATH=/usr/bin/brave-browser-stable` and record the result.
 6. **Bot players.** Add an option to place a Bot player to fill in an empty space.
 7. **Show selected cards.** Opponents can see player selected table cards before they submit a capture or discard.
-8. **DB viewer.** Add a DB viwer endpoint to see tables contents, with a token authentication: server console shows a password token/hash to be used in browser in order the see DB
+8. **DB viewer.** Add a DB viewer endpoint to see tables contents, with a token authentication: server console shows a password token/hash to be used in browser in order the see DB
 9. **Deploy back and front end separately**: Add steps to deploy the frontend to GH pages and also the backend to the chosen service (to be determined)
 
 ## Known limits
 
 - Lobbies are not saved. A game that was running survives a restart, but every seat starts offline and the usual disconnect timers apply.
 - One server process. Rooms cannot be shared across processes.
-- No accounts. A seat is held by a token in the browser's localStorage.
+- Accounts are optional. A guest's seat is held only by a token in the browser's localStorage. An account's seat can also be retaken by signing in.
 - The game-over dialog and rematch are covered only at server level and in unit tests.
 - Private rooms never time out. A seat that never comes back blocks the game until everyone leaves. The grace timer only removes rooms with nobody connected.
-- An abandoned game leaves no record. History needs accounts.
+- Only finished games and public games abandoned by the turn timeout are recorded in history. An unfinished game removed by the grace timer is not recorded.
 - A player who comes back after their game ended is told only that it ended. The server cannot tell an abandoned game from a grace-removed room or a restart.
-- The pause budget is per stalled seat, not per player.
-- no password change, reset or account deletion
-- the login throttle is in memory and resets on restart
-- `node:sqlite` is still marked experimental on the current project node version.
+- The pause budget is per stall, not per seat or player: a seat that reconnects and drops again gets a fresh budget.
+- No password change, reset or account deletion.
+- The login throttle is kept in memory, resets on restart, and is keyed by username and client address.
+- Expired sessions are deleted only when their token is used again. Nothing purges the rest.
+- `node:sqlite` is still experimental: Node 22.23.5 prints an ExperimentalWarning when it loads.
 
 ## History of notable decisions
 
