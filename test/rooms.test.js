@@ -347,6 +347,20 @@ describe('RoomManager', () => {
     assert.equal(calls, 1)
   })
 
+  test('a room nobody joins is removed after the unjoined timeout', async () => {
+    const rooms = new RoomManager({ newId: () => 'o1', unjoinedMs: 30 })
+    rooms.create(2)
+    await sleep(80)
+    assert.throws(() => rooms.get('o1'), /not found/)
+  })
+
+  test('the unjoined timeout leaves a room that has a player', async () => {
+    const rooms = new RoomManager({ newId: () => 'o2', unjoinedMs: 30 })
+    rooms.create(2).join('A', 's1')
+    await sleep(80)
+    assert.equal(rooms.get('o2').players.length, 1)
+  })
+
   describe('turn timeout', () => {
     const publicRoom = (rooms, id) => {
       const room = rooms.create(2, { visibility: 'public' })

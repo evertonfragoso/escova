@@ -14,7 +14,7 @@ npm start          # builds the client, then serves the game on http://localhost
 To change the port, the empty-room grace period or the disconnect timeouts, set environment variables:
 
 ```bash
-DB_FILE=/var/lib/escova/escova.db PORT=8080 ROOM_GRACE_MS=60000 TURN_TIMEOUT_MS=120000 TURN_PAUSE_MAX_MS=300000 npm start
+DB_FILE=/var/lib/escova/escova.db PORT=8080 ROOM_GRACE_MS=60000 TURN_TIMEOUT_MS=120000 TURN_PAUSE_MAX_MS=300000 UNJOINED_ROOM_MS=60000 npm start
 ```
 
 **Note:** The `DB_FILE` file holds accounts, history and running games.

@@ -10,6 +10,7 @@ export default class RoomManager {
     graceMs = config.roomGraceMs,
     turnTimeoutMs = config.turnTimeoutMs,
     turnPauseMaxMs = config.turnPauseMaxMs,
+    unjoinedMs = config.unjoinedRoomMs,
     store = null,
     onChange = () => {},
     onAbandon = () => {},
@@ -20,6 +21,7 @@ export default class RoomManager {
     this.graceMs = graceMs
     this.turnTimeoutMs = turnTimeoutMs
     this.turnPauseMaxMs = turnPauseMaxMs
+    this.unjoinedMs = unjoinedMs
     this.store = store
     this.rooms = new Map()
     this.timers = new Map() // room id -> cleanup timer
@@ -32,6 +34,7 @@ export default class RoomManager {
   create (capacity, { targetScore, visibility } = {}) {
     const room = new Room(this.newId(), capacity, { rng: this.rng, targetScore, visibility })
     this.rooms.set(room.id, room)
+    this._expireIfUnjoined(room)
     return room
   }
 
@@ -102,6 +105,15 @@ export default class RoomManager {
         this.store.delete(id)
       }
     }
+  }
+
+  // refresh() only runs on join, leave and disconnect, so a room made but never joined
+  // (failed join, abusive client) would stay forever. Compare the room itself: ids can repeat in tests.
+  _expireIfUnjoined (room) {
+    const timer = setTimeout(() => {
+      if (this.rooms.get(room.id) === room && room.isEmpty && room.isLobby) this.remove(room.id)
+    }, this.unjoinedMs)
+    timer.unref()
   }
 
   // A started room is saved, anything else (lobby, removed) is not. A storage problem never stops a game.
