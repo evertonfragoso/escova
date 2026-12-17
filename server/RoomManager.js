@@ -24,7 +24,6 @@ export default class RoomManager {
     this.rooms = new Map()
     this.timers = new Map() // room id -> cleanup timer
     this.stalls = new Map() // room id -> { seatId, timer } for a seat on turn that dropped
-    this.stalls = new Map() // room id -> StallClock for a seat on turn that dropped
     this.onChange = onChange
     this.onAbandon = onAbandon
     this.onStallChange = onStallChange
