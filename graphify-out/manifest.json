@@ -90,9 +90,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1796810692.7127686,
-    "seen": 1797417717.0095582,
-    "ast_hash": "d7f1d0a0062e045c153a90b54c2f5c99",
+    "mtime": 1797418996.9156704,
+    "seen": 1797475027.5880208,
+    "ast_hash": "8fee8163fa14d3a48283a34b290e0a91",
     "semantic_hash": ""
   },
   "server/Room.js": {
@@ -102,21 +102,21 @@
     "semantic_hash": ""
   },
   "server/RoomManager.js": {
-    "mtime": 1797413798.8077152,
-    "seen": 1797417717.009584,
-    "ast_hash": "bd84852e610d8254ee71e104b9ff8299",
+    "mtime": 1797472941.6879797,
+    "seen": 1797475027.5880272,
+    "ast_hash": "d521278393a09fa275cfd646de9a6114",
     "semantic_hash": ""
   },
   "server/config.js": {
-    "mtime": 1796889358.4230418,
-    "seen": 1797417717.0096033,
-    "ast_hash": "a5cc38bbee13879e8b930fb90cf4adda",
+    "mtime": 1797472844.7087266,
+    "seen": 1797475027.5880313,
+    "ast_hash": "361b6347b5a7389fcfa4b92fee343046",
     "semantic_hash": ""
   },
   "server/index.js": {
-    "mtime": 1797414010.497408,
-    "seen": 1797417717.0096092,
-    "ast_hash": "64b133a1f190618d1edea124272ed51a",
+    "mtime": 1797473347.209398,
+    "seen": 1797475027.5880325,
+    "ast_hash": "3cbe29482de0ce35660b7b92bcd9542c",
     "semantic_hash": ""
   },
   "shared/constants.js": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "test/rooms.test.js": {
-    "mtime": 1796892179.8659763,
-    "seen": 1797417717.0096593,
-    "ast_hash": "7f4b8cfa732a07d8afe1135c386daa00",
+    "mtime": 1797473003.0081804,
+    "seen": 1797475027.5880666,
+    "ast_hash": "4d3712379b6c31f1295e77b5d3c63213",
     "semantic_hash": ""
   },
   "test/scoring.test.js": {
@@ -270,9 +270,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797416914.8017473,
-    "seen": 1797417717.0096695,
-    "ast_hash": "0f4f57326707f49865e9a87852b586a2",
+    "mtime": 1797473073.731265,
+    "seen": 1797475027.5880766,
+    "ast_hash": "b0effce5dd7c5500ff60b7b78d513988",
     "semantic_hash": ""
   },
   "client/index.html": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "server/Accounts.js": {
-    "mtime": 1797415358.9587252,
-    "seen": 1797417717.0095644,
-    "ast_hash": "1c286d6301787592258d15e8d0044c83",
+    "mtime": 1797473280.8559659,
+    "seen": 1797475027.5880225,
+    "ast_hash": "c626e479654f21e2f1ed4611e1d1a8f3",
     "semantic_hash": ""
   },
   "server/Database.js": {
@@ -426,9 +426,9 @@
     "semantic_hash": ""
   },
   "test/accounts.test.js": {
-    "mtime": 1797415609.3042321,
-    "seen": 1797417717.0096407,
-    "ast_hash": "85fad8b21eb89bb54055a24558d50001",
+    "mtime": 1797473382.36964,
+    "seen": 1797475027.588048,
+    "ast_hash": "276e3a8c48bd63998e2e9eba2783c01a",
     "semantic_hash": ""
   },
   "test/helpers.js": {
@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "package-lock.json": {
-    "mtime": 1796336322.476545,
-    "seen": 1796456515.7022924,
-    "ast_hash": "8ae2e4b4aa9c3df76141338a3c88e0b8",
+    "mtime": 1797419005.8305943,
+    "seen": 1797475027.5880942,
+    "ast_hash": "2ce9cf8c681fbc26eacc383127259d15",
     "semantic_hash": ""
   }
 }
