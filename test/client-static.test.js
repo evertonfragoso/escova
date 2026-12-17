@@ -46,12 +46,14 @@ describe('built client is served and uses only local assets', () => {
     }
   })
 
+  // See docs/DECISIONS.md#server-data-is-never-parsed-as-html
   test('no innerHTML in components: server data is never parsed as HTML', () => {
     for (const file of walk(join(ROOT, 'src'))) {
       assert.doesNotMatch(readFileSync(file, 'utf8'), /innerHTML|\{@html/, `${file} renders raw HTML`)
     }
   })
 
+  // See docs/DECISIONS.md#shared-files-are-browser-safe
   test('shared event and constant files are browser-safe (no bare imports)', () => {
     for (const file of ['events.js', 'constants.js']) {
       assert.doesNotMatch(readFileSync(join(SHARED, file), 'utf8'), /^import /m, `${file} has an import`)

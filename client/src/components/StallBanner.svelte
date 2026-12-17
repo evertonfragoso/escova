@@ -3,6 +3,7 @@
   import { request } from '../lib/connection.js'
   import { stallBanner } from '../lib/view.js'
 
+  // Countdown banner for a stalled public game. See docs/RULES.md#disconnects
   let { view } = $props()
 
   let now = $state(performance.now())

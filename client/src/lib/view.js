@@ -2,7 +2,7 @@
 // The server is the authority. These only decide what the player can click.
 import { TAKE_SUM, STALL_WARNING_MS } from '../../../shared/constants.js'
 
-// See docs/RULES.md#captures-and-discards
+// See docs/RULES.md#captures-and-discards and docs/DECISIONS.md#the-sum-includes-the-hand-card
 export function selectionSum ({ handCard, table, selectedTableIds }) {
   const tableTotal = table
     .filter(c => selectedTableIds.has(c.id))
@@ -39,6 +39,7 @@ export function prune (state, selectedHand, selectedTable) {
 
 // The disconnect banner: hidden until the countdown is near the end, always shown while paused.
 // remainingMs was measured when the state arrived, so the client counts down from receivedAt.
+// See docs/RULES.md#disconnects
 export function stallBanner ({ stall, receivedAt, now }) {
   if (!stall) return null
   const elapsed = stall.paused ? 0 : Math.max(0, now - receivedAt)

@@ -26,9 +26,9 @@ export default class Room {
     this.game = null
     this.nextSeat = 1
     this.accountIds = new Map() // seat id -> account id, for seats held by a signed-in player
-    this.ready = new Set() // seat ids that checked "ready" in the lobby
+    this.ready = new Set() // seat ids that checked "ready" in the lobby. See docs/DECISIONS.md#team-choice-and-ready-flags-live-in-room
     this.swaps = new Map() // requester seat id -> { to, status: 'pending' | 'declined' }
-    this.tokens = new Map() // secret token -> seat id
+    this.tokens = new Map() // secret token -> seat id. See docs/DECISIONS.md#seat-ids-are-public-tokens-are-secret
     this.sockets = new Map() // seat id -> live socket id (absent = disconnected)
     this.rematchVotes = new Map() // seat id -> swap vote after the game. See docs/RULES.md#after-the-game
   }
@@ -58,9 +58,9 @@ export default class Room {
   get seatOnTurn () { return this.game?.round?.currentPlayer ?? null }
   get stalledSeat () { return this.isStalled ? this.seatOnTurn : null }
   get teamCapacity () { return this.capacity / 2 }
-  // Shown in the public list only while someone can still join
+  // Shown in the public list only while someone can still join. See docs/RULES.md#lobby
   get isListed () { return this.isPublic && this.isLobby && !this.isFull && !this.isEmpty }
-  // Only public games time out. Friends in a private room can wait as long as they like.
+  // Only public games time out. Friends in a private room can wait as long as they like. See docs/RULES.md#disconnects
   get isStalled () {
     return this.isPublic && this.started && !this.game.isOver && !this.isConnected(this.seatOnTurn.id)
   }
@@ -141,7 +141,7 @@ export default class Room {
     this._teamsChanged([seatId])
   }
 
-  // Lobby: the game starts when the room is full and every seat is ready
+  // Lobby: the game starts when the room is full and every seat is ready. See docs/RULES.md#lobby
   setReady (seatId, ready) {
     this._assertLobby()
     this._seated(seatId)
@@ -150,7 +150,7 @@ export default class Room {
     if (this.isFull && this.players.every(p => this.ready.has(p.id))) this._start()
   }
 
-  // Lobby: ask an opponent to trade teams. They answer with respondToSwap.
+  // Lobby: ask an opponent to trade teams. They answer with respondToSwap. See docs/RULES.md#players-and-teams
   requestSwap (seatId, withSeatId) {
     this._assertLobby()
     const asker = this._seated(seatId)
@@ -242,7 +242,7 @@ export default class Room {
     this.sockets.set(seatId, socketId)
   }
 
-  // What the history keeps about a game. Call while the game and its seats still exist.
+  // What the history keeps about a game. Call while the game and its seats still exist. See docs/RULES.md#accounts
   gameRecord (status) {
     const pointsOf = seatId => this.game.history
       .reduce((n, round) => n + (round.players.find(p => p.id === seatId)?.points ?? 0), 0)
@@ -334,7 +334,7 @@ export default class Room {
 
   play (seatId, cardId, tableCardIds = []) {
     if (!this.started) throw new Error('Game has not started')
-    // See docs/RULES.md#disconnects
+    // The engine enforces turn order, so nobody can play for a disconnected seat. See docs/RULES.md#disconnects
     const summary = this.game.play(seatId, cardId, tableCardIds)
     // See docs/RULES.md#turns-and-rounds
     if (summary && !this.game.isOver) this.game.startRound()

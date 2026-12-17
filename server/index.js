@@ -26,6 +26,7 @@ import {
   teamSchema
 } from '../shared/protocol.js'
 
+// See docs/DECISIONS.md#public-rooms-are-pushed-through-a-lobby-channel
 const LOBBY = 'lobby:public'
 
 // Validates the payload, then calls fn. Always answers the ack. See docs/DECISIONS.md#payloads-are-validated
@@ -68,7 +69,8 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
     }
   }
 
-  // Ties the socket to an account, and puts it back in the seat that account still holds
+  // Ties the socket to an account, and puts it back in the seat that account still holds.
+  // See docs/RULES.md#accounts
   function signIn (socket, { account, token }) {
     assertOutsideRoom(socket)
     socket.data.account = account
@@ -99,7 +101,7 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
   }
 
   // The socket's current seat in its room, or an error if it has none.
-  // A reconnect can replace a seat's socket while the old socket is still alive.
+  // A reconnect can replace a seat's socket while the old socket is still alive. See docs/DECISIONS.md#one-socket-per-seat
   function session (socket) {
     if (!socket.data.roomId) throw new Error('Not in a room')
     const room = rooms.get(socket.data.roomId)

@@ -68,7 +68,8 @@ async function resume () {
   notice.set('Sua partida anterior terminou enquanto você estava desconectado.')
 }
 
-// A signed-in socket gets its seat back from the account, anyone else from the saved seat token
+// A signed-in socket gets its seat back from the account, anyone else from the saved seat token.
+// See docs/RULES.md#accounts
 async function resumeAll () {
   const rejoined = await resumeAccount()
   if (!rejoined) await resume()
@@ -117,12 +118,14 @@ export async function logout () {
 }
 
 // The account's saved preferences win over this browser's. A new account inherits the browser's choice.
+// See docs/DECISIONS.md#deck-style-is-a-client-preference
 function applyPreferences ({ deckStyle: saved }) {
   if (saved) deckStyle.set(saved)
   else request(EVENTS.ACCOUNT_PREFERENCES, { deckStyle: deckStyle.current })
 }
 
-// Changing the card art: always kept in this browser, and in the account when signed in
+// Changing the card art: always kept in this browser, and in the account when signed in.
+// See docs/DECISIONS.md#deck-style-is-a-client-preference
 export function chooseDeck (style) {
   deckStyle.set(style)
   if (get(account)) request(EVENTS.ACCOUNT_PREFERENCES, { deckStyle: style })

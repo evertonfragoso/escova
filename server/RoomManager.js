@@ -25,7 +25,7 @@ export default class RoomManager {
     this.store = store
     this.rooms = new Map()
     this.timers = new Map() // room id -> cleanup timer
-    this.stalls = new Map() // room id -> { seatId, timer } for a seat on turn that dropped
+    this.stalls = new Map() // room id -> StallClock for a seat on turn that dropped
     this.onChange = onChange
     this.onAbandon = onAbandon
     this.onStallChange = onStallChange
@@ -56,7 +56,8 @@ export default class RoomManager {
     this.rooms.delete(roomId)
   }
 
-  // Call after every connect, disconnect, leave or ready in a room
+  // Call after every connect, disconnect, leave or ready in a room. It also publishes the public room list.
+  // See docs/DECISIONS.md#public-rooms-are-pushed-through-a-lobby-channel
   refresh (room) {
     this._reconcile(room)
     this._reconcileStall(room)
@@ -75,7 +76,7 @@ export default class RoomManager {
     return this.stalls.get(room.id)?.snapshot() ?? null
   }
 
-  // Any connected seat may pause or resume. The seat being waited for is offline anyway.
+  // Any connected seat may pause or resume. The seat being waited for is offline anyway. See docs/RULES.md#disconnects
   setStallPaused (room, seatId, paused) {
     const clock = this.stalls.get(room.id)
     if (!clock) throw new Error('Nobody is being waited for')
@@ -93,6 +94,7 @@ export default class RoomManager {
 
   // Brings back the games that were running when the server stopped. Every seat starts offline,
   // so refresh starts the grace timer, and the turn timer for a public game.
+  // See docs/DECISIONS.md#running-games-are-saved-after-every-change
   restore () {
     if (!this.store) return
     for (const { id, data } of this.store.loadAll()) {
@@ -109,6 +111,7 @@ export default class RoomManager {
 
   // refresh() only runs on join, leave and disconnect, so a room made but never joined
   // (failed join, abusive client) would stay forever. Compare the room itself: ids can repeat in tests.
+  // See docs/DECISIONS.md#room-cleanup
   _expireIfUnjoined (room) {
     const timer = setTimeout(() => {
       if (this.rooms.get(room.id) === room && room.isEmpty && room.isLobby) this.remove(room.id)
@@ -117,6 +120,7 @@ export default class RoomManager {
   }
 
   // A started room is saved, anything else (lobby, removed) is not. A storage problem never stops a game.
+  // See docs/DECISIONS.md#running-games-are-saved-after-every-change
   _persist (room) {
     if (!this.store || !this.rooms.has(room.id)) return
     try {
@@ -129,6 +133,7 @@ export default class RoomManager {
 
   // One timer per stalled room, tied to the seat that is holding the game up.
   // A different seat on turn restarts it, a seat that comes back clears it.
+  // See docs/DECISIONS.md#abandoned-games
   _reconcileStall (room) {
     if (!this.rooms.has(room.id)) return
 

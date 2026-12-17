@@ -10,6 +10,6 @@ export const config = Object.freeze({
   // See docs/DECISIONS.md#abandoned-games
   turnTimeoutMs: Number(env.TURN_TIMEOUT_MS) || 2 * 60 * 1000,
   turnPauseMaxMs: Number(env.TURN_PAUSE_MAX_MS) || 5 * 60 * 1000,
-  // A room that was created but never joined is removed after this long
+  // A room that was created but never joined is removed after this long. See docs/DECISIONS.md#room-cleanup
   unjoinedRoomMs: Number(env.UNJOINED_ROOM_MS) || 60 * 1000,
 })

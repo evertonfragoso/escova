@@ -4,7 +4,7 @@
 export const PLAYER_COUNTS = Object.freeze([2, 4])
 export const TEAMS = Object.freeze(['A', 'B'])
 
-// Disconnects: the countdown banner shows when this much time is left
+// Disconnects: the countdown banner shows when this much time is left. See docs/RULES.md#disconnects
 export const STALL_WARNING_MS = 15_000
 
 // Rooms

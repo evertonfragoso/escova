@@ -5,7 +5,7 @@ import { scoreRound, attributeRound } from './scoring.js'
 import { TARGET_SCORE, TEAMS, PLAYER_COUNTS } from '../constants.js'
 
 export default class Game {
-  // See docs/RULES.md#turns-and-rounds
+  // Two or four players, and the target score. See docs/RULES.md#players-and-teams and docs/RULES.md#winning-the-game
   constructor (players, { targetScore = TARGET_SCORE, rng = Math.random } = {}) {
     if (!PLAYER_COUNTS.includes(players.length)) throw new Error(`A game needs ${PLAYER_COUNTS.join(' or ')} players`)
 

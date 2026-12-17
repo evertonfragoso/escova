@@ -8,6 +8,7 @@ function browserStorage () { try { return globalThis.localStorage } catch { retu
 
 // Which card art this browser uses. Works as a Svelte store ($deckStyle) and keeps
 // <html data-deck="..."> in sync, which the CSS reads. Storage and root are injectable for tests.
+// See docs/DECISIONS.md#deck-style-is-a-client-preference
 export class DeckStyle {
   #store
   #storage

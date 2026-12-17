@@ -13,7 +13,7 @@ export default class Accounts {
   #db
   #now
   #sessionTtlMs
-  #failures = new Map() // "username|source" -> { count, last }
+  #failures = new Map() // "username|source" -> { count, last }. See docs/DECISIONS.md#login-lockout-is-per-username-and-client-address
 
   constructor ({ db = new Database(), now = Date.now, sessionTtlMs = 90 * DAY_MS } = {}) {
     this.#db = db
@@ -157,6 +157,7 @@ export default class Accounts {
     return createHash('sha256').update(token).digest('hex')
   }
 
+  // See docs/DECISIONS.md#passwords-use-scrypt-sessions-are-hashed-tokens
   static async #hash (password) {
     const salt = randomBytes(16)
     const key = await scryptAsync(password, salt, 64)
