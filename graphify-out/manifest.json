@@ -282,21 +282,21 @@
     "semantic_hash": ""
   },
   "docs/DECISIONS.md": {
-    "mtime": 1797416466.2753892,
-    "seen": 1797417717.0096724,
-    "ast_hash": "07c0e0ae6fcd5c91157aff7be78b63e5",
+    "mtime": 1797497965.9864175,
+    "seen": 1797499260.0004456,
+    "ast_hash": "c4169f50e0b8672d9a853829ed48551b",
     "semantic_hash": ""
   },
   "docs/PROJECT.md": {
-    "mtime": 1797417143.2052798,
-    "seen": 1797417717.0096738,
-    "ast_hash": "28979c67582ff1f751db28b8865018b8",
+    "mtime": 1797497825.4127228,
+    "seen": 1797499260.0004506,
+    "ast_hash": "5373691e01def0a75c2843692832dd91",
     "semantic_hash": ""
   },
   "docs/RULES.md": {
-    "mtime": 1797415966.1134243,
-    "seen": 1797417717.0096753,
-    "ast_hash": "e1b9c52c3ecb42753d7201298a5ce3ee",
+    "mtime": 1797497874.192576,
+    "seen": 1797499260.000455,
+    "ast_hash": "a9f3f020315ee6efdc75ccf59b242a41",
     "semantic_hash": ""
   },
   "client/public/favicon.svg": {
