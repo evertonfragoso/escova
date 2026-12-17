@@ -13,7 +13,7 @@ export default class Accounts {
   #db
   #now
   #sessionTtlMs
-  #failures = new Map() // lowercase username -> { count, last }
+  #failures = new Map() // "username|source" -> { count, last }
 
   constructor ({ db = new Database(), now = Date.now, sessionTtlMs = 90 * DAY_MS } = {}) {
     this.#db = db
@@ -34,14 +34,15 @@ export default class Accounts {
     }
   }
 
-  async login (username, password) {
-    this.#assertNotLocked(username)
+  async login (username, password, source = '') {
+    const key = Accounts.#failureKey(username, source)
+    this.#assertNotLocked(key)
     const row = this.#db.prepare('SELECT id, username, password_hash FROM accounts WHERE username = ?').get(username)
     if (!row || !(await Accounts.#verify(password, row.password_hash))) {
-      this.#noteFailure(username)
+      this.#noteFailure(key)
       throw new Error('Invalid username or password')
     }
-    this.#failures.delete(username.toLowerCase())
+    this.#failures.delete(key)
     return this.#openSession({ id: row.id, username: row.username })
   }
 
@@ -131,18 +132,25 @@ export default class Accounts {
     return { account, token }
   }
 
-  #assertNotLocked (username) {
-    const entry = this.#failures.get(username.toLowerCase())
+  #assertNotLocked (key) {
+    const entry = this.#failures.get(key)
     if (entry && entry.count >= MAX_FAILURES && this.#now() - entry.last < LOCKOUT_MS) {
       throw new Error('Too many attempts, try again later')
     }
   }
 
-  #noteFailure (username) {
-    const key = username.toLowerCase()
+  // Drops expired entries first, so the map only holds recent failures
+  #noteFailure (key) {
+    const now = this.#now()
+    for (const [k, entry] of this.#failures) {
+      if (now - entry.last >= LOCKOUT_MS) this.#failures.delete(k)
+    }
     const entry = this.#failures.get(key)
-    const stale = !entry || this.#now() - entry.last >= LOCKOUT_MS
-    this.#failures.set(key, { count: stale ? 1 : entry.count + 1, last: this.#now() })
+    this.#failures.set(key, { count: entry ? entry.count + 1 : 1, last: now })
+  }
+
+  static #failureKey (username, source) {
+    return `${username.toLowerCase()}|${source}`
   }
 
   static #digest (token) {

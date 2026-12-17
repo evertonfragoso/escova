@@ -70,4 +70,12 @@ describe('Accounts', () => {
     assert.deepEqual(accounts.updatePreferences(account.id, { deckStyle: 'spanish' }), { deckStyle: 'spanish' })
     assert.deepEqual(accounts.preferencesOf(account.id), { deckStyle: 'spanish' })
   })
+
+  test('a lockout only applies to the same username from the same source', async () => {
+    const accounts = new Accounts()
+    await accounts.register('Ana', PASSWORD)
+    for (let i = 0; i < 5; i++) await assert.rejects(() => accounts.login('Ana', 'bad', '1.1.1.1'), /Invalid/)
+    await assert.rejects(() => accounts.login('Ana', PASSWORD, '1.1.1.1'), /Too many/)
+    await accounts.login('Ana', PASSWORD, '2.2.2.2')
+  })
 })

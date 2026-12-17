@@ -223,7 +223,7 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
 
     socket.on(EVENTS.ACCOUNT_LOGIN, handler(loginSchema, async ({ username, password }) => {
       assertOutsideRoom(socket)
-      return signIn(socket, await accounts.login(username, password))
+      return signIn(socket, await accounts.login(username, password, socket.handshake.address))
     }))
 
     socket.on(EVENTS.ACCOUNT_RESUME, handler(resumeAccountSchema, ({ token }) => {
