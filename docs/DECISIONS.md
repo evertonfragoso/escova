@@ -105,6 +105,22 @@ One JSON snapshot per started room in `live_rooms`. The engine state is small, s
 
 `Database` applies the entries of `MIGRATIONS` above `PRAGMA user_version`. Never edit a shipped entry, add a new one.
 
+## Motion follows a fixed rulebook
+
+The owner's UI/UX rules apply where the case comes up, not everywhere. What was built and why:
+
+- Cards are one element that moves. `lib/motion.js` wraps Svelte's `crossfade` so a played card flies from hand to table on an arc instead of being swapped. A card with no sender (opponent plays, deals) drops in from above.
+- Every motion is 300 ms or less (Doherty). Exits are 70% of the entrance. Easing is in-out on screen, ease-out entering, ease-in leaving. Nothing bounces.
+- The more a player plays, the shorter the motion (`motionScale` in `lib/view.js`, floor 50%). Reduced-motion turns flights off and CSS animations to near zero.
+- A card on its way out is `inert`, so a click cannot land on a card that is already leaving.
+- One action button (Descartar or Capturar) instead of two (Hick). It is big and sticky under the hand (Fitts).
+- Dialogs open in 250 ms from scale 0.95 and close in 150 ms. Their contents settle after the box (stagger), the title is revealed by a mask, table rows stagger.
+- Success is a single pulse (sum reaching 15, scores, captured counts, badges). The sum icon crossfades with scale and blur.
+- Stage the focus: the seat on turn is lit, the others step back; with a hand card picked the rest of the hand dims.
+- The sum only turns red above 15. Red while still adding cards was punishing.
+- Toggle knob squashes while pressed (`.switch`).
+- Not used, no case yet: rubber band (no drag or scroll physics), animated dropdown (the deck picker is a native select).
+
 ## Tests
 
 - Unit tests run on Node's test runner and need no browser.

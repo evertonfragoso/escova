@@ -5,6 +5,7 @@ import {
   canDiscard,
   canCapture,
   prune,
+  motionScale,
   selectionSum,
   stallBanner
 } from '../client/src/lib/view.js'
@@ -119,5 +120,13 @@ describe('stall banner', () => {
 
   test('the pause button goes away once the pause budget is spent', () => {
     assert.equal(stallBanner({ stall: stall({ remainingMs: 5_000, pauseLeftMs: 0 }), receivedAt: 0, now: 0 }).canPause, false)
+  })
+})
+
+describe('motion scale', () => {
+  test('starts at full length, shrinks with use, stops at the floor', () => {
+    assert.equal(motionScale(0), 1)
+    assert.ok(motionScale(20) < motionScale(10))
+    assert.equal(motionScale(10_000), 0.5)
   })
 })

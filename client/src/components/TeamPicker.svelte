@@ -69,7 +69,7 @@
 </div>
 
 <label class="flex items-center gap-2 text-sm">
-  <input type="checkbox" class="size-4 accent-emerald-700" checked={me.ready} onchange={e => setReady(e.currentTarget)} />
+  <input type="checkbox" class="switch" checked={me.ready} onchange={e => setReady(e.currentTarget)} />
   Pronto
 </label>
 <p class="muted">O jogo começa quando a sala encher e todos estiverem prontos.</p>

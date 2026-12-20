@@ -60,7 +60,7 @@
   {#if myVote === undefined}
     {#if canSwap}
       <label class="flex items-center gap-2 text-sm">
-        <input type="checkbox" bind:checked={swap} class="size-4 accent-emerald-700" />
+        <input type="checkbox" bind:checked={swap} class="switch" />
         Trocar parceiros (vale só se todos marcarem)
       </label>
     {/if}

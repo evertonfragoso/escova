@@ -52,3 +52,9 @@ export function stallBanner ({ stall, receivedAt, now }) {
     canPause: stall.pauseLeftMs > 0
   }
 }
+
+// Animation shrinks with use: the more plays, the shorter the motion, never below the floor.
+// See docs/DECISIONS.md#motion-follows-a-fixed-rulebook
+export function motionScale (plays, { floor = 0.5, perPlay = 0.01 } = {}) {
+  return Math.max(floor, 1 - plays * perPlay)
+}

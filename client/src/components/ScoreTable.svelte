@@ -30,8 +30,8 @@
       </tr>
     </thead>
     <tbody>
-      {#each rows as r (r.id)}
-        <tr>
+      {#each rows as r, i (r.id)}
+        <tr style="--i: {i}">
           <th scope="row" class="py-1 font-medium">{r.name}</th>
           {#if fourPlayers}<td class="py-1">{r.team}</td>{/if}
           {#each columns as col (col.key)}

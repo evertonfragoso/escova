@@ -8,8 +8,8 @@
   import DeckPicker from './components/DeckPicker.svelte'
 </script>
 
-<main class="mx-auto flex max-w-4xl flex-col gap-4 p-4">
-  <h1 class="text-center text-3xl font-black tracking-tight">Escova</h1>
+<main class="mx-auto flex max-w-5xl flex-col gap-4 p-4">
+  <h1 class="title">Escova</h1>
 
   <div class="flex justify-end"><DeckPicker /></div>
 
