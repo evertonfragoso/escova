@@ -87,6 +87,9 @@ test('2 players: join, play, reload and reconnect with no 404 or JS errors', { s
   // in the same message, so a 5th table card means A's hand is already updated.
   await a.locator('.table-cards .card').nth(4).waitFor({ timeout: 10_000 })
 
+  // A card that was just played stays in the DOM, inert, until its exit animation ends. Do not count it.
+  await a.locator('.hand-area [inert]').waitFor({ state: 'detached', timeout: 10_000 })
+
   // A reloads: the same seat and hand come back
   const handBefore = await a.locator('.hand-area .card').count()
   await a.reload()
