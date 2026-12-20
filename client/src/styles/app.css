@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
+/* Design tokens. Tailwind turns each one into utilities (text-gold, ease-enter, animate-rise, font-display).
+   Static, so the variables also exist for the few custom rules below.
+   See docs/DECISIONS.md#motion-follows-a-fixed-rulebook */
+@theme static {
+  --color-gold: #d9a441;
+  --font-display: ui-serif, Georgia, 'Times New Roman', serif;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1); /* things entering */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1); /* things leaving */
+  --ease-move: cubic-bezier(0.4, 0, 0.2, 1); /* things moving on screen */
+  --animate-rise: rise 0.28s var(--ease-enter) backwards;
+  --animate-reveal: reveal 0.35s var(--ease-enter) 0.1s backwards;
+  --animate-pulse-ok: pulse-ok 0.3s var(--ease-move);
+}
+
 /* Card sprite: the sheet has 13 columns and 4 rows, scaled to half size */
 :root {
   --table_background: url('/images/background.jpg');
@@ -7,11 +21,6 @@
   --card_w: 112.5px; /* on-screen card width, the same for every deck */
   --badge_height: 20px;
 
-  /* Motion. See docs/DECISIONS.md#motion-follows-a-fixed-rulebook */
-  --ease-out: cubic-bezier(0.2, 0, 0, 1); /* things entering */
-  --ease-in: cubic-bezier(0.4, 0, 1, 1); /* things leaving */
-  --ease-inout: cubic-bezier(0.4, 0, 0.2, 1); /* things moving on screen */
-  --gold: #d9a441;
   interpolate-size: allow-keywords; /* lets <details> animate its height */
 
   /* french (default) */
@@ -56,17 +65,11 @@
 }
 
 @layer components {
-  .title {
-    @apply text-center text-5xl font-black tracking-tight text-emerald-950;
-    font-family: ui-serif, Georgia, 'Times New Roman', serif;
-  }
+  .title { @apply text-center font-display text-5xl font-black tracking-tight text-emerald-950; }
   .title::before, .title::after {
+    @apply mx-[.9em] align-middle text-[.35em] text-gold;
     content: '♦';
     content: '♦' / '';
-    color: var(--gold);
-    font-size: 0.35em;
-    vertical-align: middle;
-    margin-inline: 0.9em;
   }
 
   .panel { @apply rounded-3xl bg-white/85 p-5 shadow-sm ring-1 ring-stone-900/10 backdrop-blur; }
@@ -96,7 +99,7 @@
 
   .hand-area { @apply flex min-h-40 flex-wrap items-center justify-center gap-1; }
   .hand-area.waiting .card { filter: saturate(0.75) brightness(0.92); }
-  .slot { @apply inline-block; transition: opacity 0.2s var(--ease-inout); }
+  .slot { @apply inline-block; transition: opacity 0.2s var(--ease-move); }
   /* Stage the focus: with a card picked, the rest of the hand steps back */
   .slot.dim .card { opacity: 0.55; }
 
@@ -108,7 +111,7 @@
   .team-score { @apply flex items-baseline gap-2 text-lg; }
   .team-score .num { @apply font-mono text-3xl font-bold text-amber-300; }
   .goal { @apply text-sm text-white/60; }
-  .pulse { @apply inline-block; animation: pulse-ok 0.3s var(--ease-inout); }
+  .pulse { @apply inline-block; animation: pulse-ok 0.3s var(--ease-move); }
 
   /* Seat cards: the seat on turn is lit, the others step back */
   .seat-grid {
@@ -117,8 +120,8 @@
   }
   .seat-grid li {
     @apply flex flex-col gap-1 rounded-2xl border border-stone-300 bg-white/80 p-3 text-sm opacity-75;
-    transition: opacity 0.25s var(--ease-inout), translate 0.25s var(--ease-inout), box-shadow 0.25s var(--ease-inout);
-    animation: rise 0.3s var(--ease-out) backwards;
+    transition: opacity 0.25s var(--ease-move), translate 0.25s var(--ease-move), box-shadow 0.25s var(--ease-move);
+    animation: rise 0.3s var(--ease-enter) backwards;
     animation-delay: calc(var(--i, 0) * 50ms);
   }
   .seat-grid li[aria-current='step'] { @apply border-emerald-600 bg-emerald-50 opacity-100 ring-2 ring-emerald-500; translate: 0 -2px; }
@@ -157,14 +160,14 @@
   }
   .action-bar .status { @apply order-last basis-full sm:order-none sm:basis-auto sm:grow; }
   .sum-wrap { @apply flex items-center gap-2; }
-  .sum { @apply inline-block font-mono text-2xl font-bold text-stone-500; transition: color 0.2s var(--ease-inout); }
-  .sum.ok { @apply text-emerald-600; animation: pulse-ok 0.3s var(--ease-inout); }
+  .sum { @apply inline-block font-mono text-2xl font-bold text-stone-500; transition: color 0.2s var(--ease-move); }
+  .sum.ok { @apply text-emerald-600; animation: pulse-ok 0.3s var(--ease-move); }
   .sum.bad { @apply text-rose-600; }
 
   /* Icons crossfade with scale and blur instead of swapping */
   .status-icon {
     @apply inline-grid size-7 place-items-center rounded-full bg-stone-200 text-stone-500;
-    transition: background-color 0.2s var(--ease-inout), color 0.2s var(--ease-inout);
+    transition: background-color 0.2s var(--ease-move), color 0.2s var(--ease-move);
   }
   .status-icon svg {
     @apply size-4;
@@ -174,7 +177,7 @@
     stroke-width: 2.5;
     stroke-linecap: round;
     stroke-linejoin: round;
-    transition: opacity 0.2s var(--ease-inout), scale 0.2s var(--ease-inout), filter 0.2s var(--ease-inout);
+    transition: opacity 0.2s var(--ease-move), scale 0.2s var(--ease-move), filter 0.2s var(--ease-move);
   }
   .status-icon .check { opacity: 0; scale: 0.4; filter: blur(4px); }
   .status-icon.ok { @apply bg-emerald-600 text-white; }
@@ -185,61 +188,23 @@
   .switch {
     @apply relative h-6 w-11 flex-none cursor-pointer appearance-none rounded-full bg-stone-300 focus-visible:outline-2
     focus-visible:outline-offset-2 focus-visible:outline-emerald-600;
-    transition: background-color 0.2s var(--ease-inout);
+    transition: background-color 0.2s var(--ease-move);
   }
   .switch::before {
     content: '';
     @apply absolute top-[0.1875rem] left-[0.1875rem] h-[1.125rem] w-[1.125rem] rounded-full bg-white shadow;
-    transition: translate 0.2s var(--ease-inout), width 0.15s var(--ease-inout);
+    transition: translate 0.2s var(--ease-move), width 0.15s var(--ease-move);
   }
   .switch:checked { @apply bg-emerald-700; }
   .switch:checked::before { translate: 1.25rem 0; }
   .switch:active::before { width: 1.5rem; }
   .switch:checked:active::before { translate: 0.875rem 0; } /* the right edge stays put while the knob stretches */
 
-  /* Dialogs: in 250 ms from 0.95, out in 150 ms. Contents settle after the container. */
-  dialog {
-    @apply m-auto w-[90%] max-w-2xl rounded-3xl bg-white p-6 text-stone-900 shadow-2xl;
-    opacity: 0;
-    scale: 0.95;
-    transition: opacity 0.15s var(--ease-in), scale 0.15s var(--ease-in), overlay 0.15s allow-discrete, display 0.15s allow-discrete;
-  }
-  dialog[open] {
-    opacity: 1;
-    scale: 1;
-    transition-duration: 0.25s;
-    transition-timing-function: var(--ease-out);
-  }
-  @starting-style {
-    dialog[open] { opacity: 0; scale: 0.95; }
-  }
-  dialog::backdrop {
-    background: rgb(12 30 20 / 0);
-    transition: background-color 0.15s var(--ease-in), overlay 0.15s allow-discrete, display 0.15s allow-discrete;
-  }
-  dialog[open]::backdrop { background: rgb(12 30 20 / 0.65); transition-duration: 0.25s; }
-  @starting-style {
-    dialog[open]::backdrop { background: rgb(12 30 20 / 0); }
-  }
-  dialog > * { animation: rise 0.28s var(--ease-out) backwards; }
-  dialog > :nth-child(1) { animation-delay: 0.08s; }
-  dialog > :nth-child(2) { animation-delay: 0.14s; }
-  dialog > :nth-child(3) { animation-delay: 0.2s; }
-  dialog > :nth-child(n + 4) { animation-delay: 0.26s; }
-  /* The title is revealed by a mask that wipes across, not faded in */
-  dialog h2 { font-family: ui-serif, Georgia, serif; animation: reveal 0.35s var(--ease-out) 0.1s backwards; }
-
-  dialog table { @apply w-full table-fixed; }
-  dialog th:first-child, dialog td:first-child { @apply w-28; }
-  dialog th:last-child, dialog td:last-child { @apply w-16; }
-  dialog tbody tr:nth-child(even) { @apply bg-stone-100; }
-  dialog tbody tr { animation: rise 0.25s var(--ease-out) backwards; animation-delay: calc(0.2s + var(--i, 0) * 45ms); }
-
   /* Disclosures open in 250 ms (browsers without ::details-content just snap) */
   details::details-content {
     block-size: 0;
     overflow: hidden;
-    transition: block-size 0.25s var(--ease-inout), content-visibility 0.25s allow-discrete;
+    transition: block-size 0.25s var(--ease-move), content-visibility 0.25s allow-discrete;
   }
   details[open]::details-content { block-size: auto; }
 
@@ -254,14 +219,14 @@
       calc(var(--col) / (var(--deck_cols) - 1) * 100%)
       calc(var(--row) / (var(--deck_rows) - 1) * 100%);
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 14px -6px rgb(0 0 0 / 0.5);
-    transition: translate 0.15s var(--ease-inout), opacity 0.2s var(--ease-inout), filter 0.2s var(--ease-inout), box-shadow 0.15s var(--ease-inout);
+    transition: translate 0.15s var(--ease-move), opacity 0.2s var(--ease-move), filter 0.2s var(--ease-move), box-shadow 0.15s var(--ease-move);
   }
   button.card {
     @apply cursor-pointer border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300;
   }
   button.card:hover:not(.selected) { translate: 0 -4px; }
   /* Selection lifts the card first: the wind-up before it flies */
-  .card.selected { translate: 0 -12px; box-shadow: 0 0 0 3px var(--gold), 0 14px 22px -8px rgb(0 0 0 / 0.55); }
+  .card.selected { translate: 0 -12px; box-shadow: 0 0 0 3px var(--color-gold), 0 14px 22px -8px rgb(0 0 0 / 0.55); }
   .card:not(button) { @apply cursor-default; }
 }
 

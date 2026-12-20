@@ -51,6 +51,22 @@ When the game ends, the final round's summary is not stored as a round dialog. T
 
 `showModal()` gives a backdrop, focus trapping, and Escape to close, with no custom code. The game-over dialog ignores Escape, so each player has to choose. Tailwind's preflight zeroes margins, so the dialog sets `margin: auto` to stay centred.
 
+## Every overlay is one `Modal`
+
+`Modal.svelte` wraps the native `<dialog>` for the centred boxes (round over, game over, history) and for the right-hand menu drawer (`drawer` prop). Open and close animations are Tailwind variants (`open:`, `starting:`, `transition-discrete`), so there is no dialog CSS. Display utilities such as `flex` sit behind `open:`, otherwise a closed dialog would be visible. The `onclose` callback runs after the 150 ms exit, so the parent can unmount without cutting the animation. Escape can be disabled (`dismissable={false}`, used by game over).
+
+## Account and preferences live in the slide-in menu
+
+The hamburger button in the header opens `Menu.svelte`: account (sign in, history, sign out) and preferences (card deck). While seated in a room the account section only says to leave first, because the server refuses account changes inside a room.
+
+## Custom select
+
+`Select.svelte` replaces the native `<select>`, which cannot be styled or animated. It follows the select-only combobox pattern (button with `role=combobox`, `aria-activedescendant`, arrow keys, Home/End, Enter/Space, Escape, Tab). Escape is only consumed while the list is open, so a closed select does not trap a surrounding dialog.
+
+## Styling is Tailwind first
+
+Colours, easing, fonts and animations are theme tokens in `@theme static` (`text-gold`, `ease-enter`, `font-display`, `animate-rise`). Components use utility classes in the markup. Repeated markup becomes a Svelte component (`Modal`, `Select`, `TextField`), not a CSS class. Custom CSS stays only where Tailwind has no answer: the card sprite sheets and their per-deck variables, `@keyframes`, the felt surface gradients and the global reduced-motion rule. Older rules (`.btn`, `.panel`, `.felt`, seat and action-bar classes) still use `@apply` and are migrated when their component is next reworked.
+
 ## Selectable cards are buttons
 
 A card you can play is a real `<button>`, which handles Space and Enter natively. Cards you cannot play are labelled images. A custom keydown handler would fight the browser and double-fire.

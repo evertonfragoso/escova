@@ -1,19 +1,16 @@
 <script>
+  import Modal from './Modal.svelte'
+
   let { history, onclose } = $props()
 
-  let dialog = $state(null)
+  let open = $state(true)
 
   const RESULTS = { won: 'Vitória', lost: 'Derrota', abandoned: 'Abandonado' }
   const when = ms => new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-
-  // See docs/DECISIONS.md#dialogs-use-the-native-dialog-element
-  $effect(() => {
-    if (dialog && !dialog.open) dialog.showModal()
-  })
 </script>
 
-<dialog bind:this={dialog} aria-labelledby="history-title" onclose={onclose} class="flex flex-col gap-4 max-w-2xl">
-  <h2 id="history-title">Histórico</h2>
+<Modal bind:open labelledby="history-title" {onclose}>
+  <h2 id="history-title" class="animate-reveal! font-display">Histórico</h2>
   <p>
     {history.stats.played} jogos · {history.stats.won} vitórias · {history.stats.lost} derrotas ·
     {history.stats.abandoned} abandonados
@@ -21,7 +18,7 @@
 
   {#if history.games.length}
     <div class="overflow-x-auto">
-      <table class="w-full text-left text-sm">
+      <table class="w-full table-fixed text-left text-sm [&_td:first-child]:w-28 [&_td:last-child]:w-16 [&_th:first-child]:w-28 [&_th:last-child]:w-16">
         <thead>
           <tr class="border-b border-stone-200 text-stone-500">
             <th scope="col" class="py-1 font-medium">Data</th>
@@ -31,8 +28,8 @@
           </tr>
         </thead>
         <tbody>
-          {#each history.games as g (g.id)}
-            <tr>
+          {#each history.games as g, i (g.id)}
+            <tr style="--i: {i}" class="animate-rise [animation-delay:calc(.2s+var(--i)*45ms)] even:bg-stone-100">
               <td class="py-1 align-top">{when(g.finishedAt)}</td>
               <td class="py-1">
                 {RESULTS[g.result]}
@@ -51,5 +48,5 @@
     <p class="muted">Nenhum jogo ainda.</p>
   {/if}
 
-  <div><button type="button" class="btn" onclick={() => dialog.close()}>Fechar</button></div>
-</dialog>
+  <div><button type="button" class="btn" onclick={() => (open = false)}>Fechar</button></div>
+</Modal>

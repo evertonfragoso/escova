@@ -84,15 +84,19 @@ client/           Svelte + Vite app
       AccountPanel.svelte     Sign in, register, sign out, open the history
       Board.svelte            The game screen: scores, seats, table, hand, actions, captured
       CardView.svelte         One card (a button when playable, a labelled image otherwise)
-      DeckPicker.svelte       Dropdown to choose the card art (French or Spanish)
+      DeckPicker.svelte       Select for the card art (French or Spanish)
       DeckPile.svelte         Visual deck pile with the count (visual only)
       GameOver.svelte         Game-end dialog: totals, rematch, leave
       HistoryDialog.svelte    Past games and win/loss totals for the account
       Lobby.svelte            Create or join a room; waiting room
+      Menu.svelte             Slide-in menu: account and preferences
+      Modal.svelte            Native dialog wrapper: centred box or right-hand drawer
       RoundOver.svelte        Round-end dialog
       ScoreTable.svelte       Points table shared by both dialogs
       StallBanner.svelte      Disconnect countdown with pause and resume
+      Select.svelte           Styled listbox dropdown (replaces the native select)
       TeamPicker.svelte       Team columns, ready checkbox, swap requests
+      TextField.svelte        Labelled text input
     lib/
       accountSession.js   This browser's sign-in token (localStorage)
       connection.js       The socket, stores for server state, request helper, leave and the account sign-in with its saved preferences
@@ -151,6 +155,7 @@ CHROME_PATH=/path/to/chromium npm run test:e2e    # browser tests (opt-in)
 - Svelte: Svelte 5 runes. A prop must not be named `state`, because it clashes with the `$state` rune.
 - Comments: explain why, not what. Rules and decisions are not written inline. They go in the docs, and the comment links to the section. Do not write "will be done in step N": write a TODO that says what is missing.
 - Use native HTML where it exists: `<dialog>`, `<output>`, `<button>`, `<details>`, `<fieldset>`. Prefer newer standard elements when browsers support them.
+- Tailwind first: use utilities and theme tokens; custom CSS only when Tailwind has nothing. See [DECISIONS.md#styling-is-tailwind-first](DECISIONS.md#styling-is-tailwind-first).
 - Tailwind preflight resets margins. A modal dialog therefore needs `margin: auto` set explicitly.
 
 ## Decisions made with the owner
@@ -175,7 +180,7 @@ Ordered as the owner has asked, unless noted.
 1. **Game-over browser test.** Play a full game through the UI, including the rematch, the breakdown table, and leaving to the lobby. The server side is tested. The UI is not.
 2. **Captured-card browser check.** A real capture, then the captured-cards disclosure.
 3. **Deploy setup.** A Dockerfile or Procfile, and more settings in `server/config.js`. Behind a reverse proxy, `socket.handshake.address` is the proxy's address, so the login lockout would treat every player as one source. Decide how to read the real client address (for example `X-Forwarded-For`, trusted from the proxy only) before deploying.
-4. **Polish pass.** Round 1 done (felt table, seat cards, one action button, card flights, dialog and list motion, reduced-motion). Still open: check on a real phone, lobby layout, deck dropdown (native `<select>`, cannot animate), captured cards flying to the capturer, rubber band and drag, sound.
+4. **Polish pass.** Round 1 done (felt table, seat cards, one action button, card flights, dialog and list motion, reduced-motion). Round 2 done (lobby redesign, slide-in menu with account and preferences, custom deck select, `Modal`). Still open, in this order: captured cards flying to the capturer; table and hands as one round table; check on a real phone; rubber band and drag; sound. Separate task: leaving a game (forfeit, or a poll to abandon when someone is offline).
 5. **Brave run.** Run `test:e2e` with `CHROME_PATH=/usr/bin/brave-browser-stable` and record the result.
 6. **Bot players.** Add an option to place a Bot player to fill in an empty space.
 7. **Show selected cards.** Opponents can see player selected table cards before they submit a capture or discard.

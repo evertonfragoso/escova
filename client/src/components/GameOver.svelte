@@ -2,11 +2,11 @@
   import { EVENTS } from '../../../shared/events.js'
   import { TEAMS } from '../../../shared/constants.js'
   import { request, leaveRoom } from '../lib/connection.js'
+  import Modal from './Modal.svelte'
   import ScoreTable from './ScoreTable.svelte'
 
   let { view } = $props()
 
-  let dialog = $state(null)
   let swap = $state(false)
   let error = $state('')
 
@@ -23,11 +23,6 @@
     return row
   }))
 
-  // Escape does not dismiss this dialog. See docs/DECISIONS.md#dialogs-use-the-native-dialog-element
-  $effect(() => {
-    if (dialog && !dialog.open) dialog.showModal()
-  })
-
   async function replay () {
     const res = await request(EVENTS.ROOM_REMATCH, { swapPartners: canSwap && swap })
     if (!res.ok) error = res.error
@@ -39,8 +34,9 @@
   }
 </script>
 
-<dialog bind:this={dialog} aria-labelledby="game-over-title" oncancel={e => e.preventDefault()} class="flex flex-col gap-4">
-  <h2 id="game-over-title">
+<!-- Escape does not dismiss this dialog. See docs/DECISIONS.md#dialogs-use-the-native-dialog-element -->
+<Modal labelledby="game-over-title" dismissable={false}>
+  <h2 id="game-over-title" class="animate-reveal! font-display">
     {view.winner ? `Equipe ${view.winner} venceu o jogo!` : 'Fim de jogo'}
   </h2>
 
@@ -74,4 +70,4 @@
   {/if}
 
   <p class="error" role="alert">{error}</p>
-</dialog>
+</Modal>

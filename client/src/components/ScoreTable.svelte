@@ -16,7 +16,7 @@
 </script>
 
 <div class="overflow-x-auto">
-  <table class="w-full text-left text-sm">
+  <table class="w-full table-fixed text-left text-sm [&_td:first-child]:w-28 [&_td:last-child]:w-16 [&_th:first-child]:w-28 [&_th:last-child]:w-16">
     <caption class="pb-2 text-left font-semibold">{caption}</caption>
     <thead>
       <tr class="border-b border-stone-200 text-stone-500">
@@ -31,7 +31,7 @@
     </thead>
     <tbody>
       {#each rows as r, i (r.id)}
-        <tr style="--i: {i}">
+        <tr style="--i: {i}" class="animate-rise [animation-delay:calc(.2s+var(--i)*45ms)] even:bg-stone-100">
           <th scope="row" class="py-1 font-medium">{r.name}</th>
           {#if fourPlayers}<td class="py-1">{r.team}</td>{/if}
           {#each columns as col (col.key)}
