@@ -15,6 +15,7 @@ Everything here is the game as it is coded. Where a rule was decided during deve
 
 - A game has 2 or 4 players. Never 3, never more than 4.
 - Seat ids (`p1`..`p4`) follow join order. The table order is set when the game starts: A, B, A, B, using each team's members in join order, so partners sit across the table.
+- On screen you always sit at the bottom of the table and the others follow clockwise: with 4 players the opponents sit left and right and your partner sits across, with 2 players the opponent sits across. This is only the view, the seat order above does not change.
 - With 2 players, each player is their own team.
 - In the lobby a player lands on the emptier team (A on a tie), can move to a team with a free slot, and can ask an opponent to swap teams. The asked player accepts or declines, and a declined request stays visible to the asker until dismissed.
 

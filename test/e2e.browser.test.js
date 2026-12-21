@@ -80,7 +80,7 @@ test('2 players: join, play, reload and reconnect with no 404 or JS errors', { s
   // Selecting a hand card counts toward the sum
   const onTurn = await pageOnTurn([a, b])
   await onTurn.locator('.hand-area .card').first().click()
-  assert.notEqual(await onTurn.locator('output.sum').textContent(), 'Soma: 0')
+  assert.notEqual(await onTurn.locator('output').textContent(), 'Soma: 0')
   await onTurn.getByRole('button', { name: 'Descartar' }).click()
 
   // Wait for the server state that includes the discard. Table and hand arrive
@@ -110,7 +110,7 @@ test('2 players: a full round of discards ends with the round-over dialog', { sk
 
   await a.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
 
-  assert.ok(await a.locator('.pile .card.back').count() >= 1, 'deck pile is shown')
+  assert.ok(await a.locator('.card.back').count() >= 1, 'deck pile is shown')
 
   // 36 plays end a round. Discards never capture, so the round ends with 0 points each
   const PLAYS = 36
@@ -155,11 +155,11 @@ test('4 players: all four join, seats show teams A and B, and only one seat is o
   for (const p of pages) await ready(p)
   for (const p of pages) await p.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
 
-  const seats = pages[0].locator('ol.seat-grid li')
+  const seats = pages[0].locator('ol[aria-label="Jogadores"] li')
   assert.equal(await seats.count(), 4)
   const teams = await seats.evaluateAll(lis => lis.map(li => li.textContent.match(/Equipe ([AB])/)?.[1]))
   assert.deepEqual(teams, ['A', 'B', 'A', 'B'])
-  assert.equal(await pages[0].locator('ol.seat-grid li[aria-current="step"]').count(), 1)
+  assert.equal(await pages[0].locator('ol[aria-label="Jogadores"] li[aria-current="step"]').count(), 1)
 
   for (const p of pages) assert.deepEqual(p.problems, [], `page: ${p.problems.join(' | ')}`)
 })

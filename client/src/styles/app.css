@@ -19,7 +19,6 @@
   --table_background: url('/images/background.jpg');
 
   --card_w: 112.5px; /* on-screen card width, the same for every deck */
-  --badge_height: 20px;
 
   interpolate-size: allow-keywords; /* lets <details> animate its height */
 
@@ -81,108 +80,11 @@
   }
   .btn-primary { @apply bg-emerald-700 hover:bg-emerald-600; }
   .btn-danger { @apply bg-rose-700 hover:bg-rose-600; }
-  /* Fitts: the one action is big and sits right under the hand */
-  .btn-lg { @apply min-h-14 flex-1 text-base sm:min-w-56 sm:flex-none; }
-
   .muted { @apply text-sm text-stone-500; }
   .error { @apply min-h-5 text-sm text-rose-700; }
 
-  /* The table and the hand are felt surfaces that the cards sit on */
-  .felt {
-    @apply relative flex flex-col gap-3 rounded-3xl p-4 text-white;
-    background-color: #14532d;
-    background-image: radial-gradient(ellipse at 50% 40%, rgb(255 255 255 / 0.08), rgb(0 0 0 / 0.38) 100%), var(--table_background);
-    box-shadow: inset 0 0 0 2px rgb(217 164 65 / 0.55), inset 0 8px 30px rgb(0 0 0 / 0.35), 0 10px 30px -12px rgb(0 0 0 / 0.45);
-  }
-  .felt h2 { @apply text-sm font-semibold uppercase tracking-widest; color: #f6e7c1; }
-  .felt .muted { @apply text-white/70; }
-
-  .hand-area { @apply flex min-h-40 flex-wrap items-center justify-center gap-1; }
-  .hand-area.waiting .card { filter: saturate(0.75) brightness(0.92); }
-  .slot { @apply inline-block; transition: opacity 0.2s var(--ease-move); }
-  /* Stage the focus: with a card picked, the rest of the hand steps back */
-  .slot.dim .card { opacity: 0.55; }
-
-  .table-area { @apply grid min-h-40 grid-cols-[auto_1fr] items-center gap-4; }
-  .table-cards { @apply flex min-w-0 flex-wrap items-center justify-center gap-1; }
-  .deck-column { @apply flex flex-col items-center gap-2; width: calc(var(--card_w) + 16px); }
-
-  .scorebar { @apply flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 rounded-2xl bg-stone-900 px-5 py-3 text-white shadow-lg; }
-  .team-score { @apply flex items-baseline gap-2 text-lg; }
-  .team-score .num { @apply font-mono text-3xl font-bold text-amber-300; }
-  .goal { @apply text-sm text-white/60; }
-  .pulse { @apply inline-block; animation: pulse-ok 0.3s var(--ease-move); }
-
-  /* Seat cards: the seat on turn is lit, the others step back */
-  .seat-grid {
-    @apply m-0 grid list-none gap-3 p-0;
-    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  }
-  .seat-grid li {
-    @apply flex flex-col gap-1 rounded-2xl border border-stone-300 bg-white/80 p-3 text-sm opacity-75;
-    transition: opacity 0.25s var(--ease-move), translate 0.25s var(--ease-move), box-shadow 0.25s var(--ease-move);
-    animation: rise 0.3s var(--ease-enter) backwards;
-    animation-delay: calc(var(--i, 0) * 50ms);
-  }
-  .seat-grid li[aria-current='step'] { @apply border-emerald-600 bg-emerald-50 opacity-100 ring-2 ring-emerald-500; translate: 0 -2px; }
-  .seat-grid li.offline { @apply opacity-45; }
-  .seat-name { @apply font-semibold; }
-  .seat-team { @apply text-xs font-medium uppercase tracking-wide text-stone-500; }
-  .seat-meta { @apply flex items-center gap-1.5; }
-  .seat-badges { @apply flex flex-wrap gap-1; }
-  .pips { @apply inline-flex gap-0.5; }
-  .pips i {
-    @apply block h-4 w-3 rounded-[3px] ring-1 ring-stone-900/20;
-    background: var(--deck_back) center / cover;
-  }
-
-  .badge { @apply inline-flex items-center gap-1; }
-  .badge > img { height: var(--badge_height); }
-
-  /* Face-down card, used by the deck pile. Each layer is nudged so the stack reads as a pile */
+  /* Face-down card, used by the deck pile */
   .card.back { background-image: var(--deck_back); background-size: cover; background-position: center; }
-  .pile {
-    @apply relative shrink-0 rounded-xl border border-stone-300/60;
-    width: var(--card_w);
-    aspect-ratio: var(--card_ratio);
-  }
-  .pile > .card { @apply absolute inset-0; }
-  .pile > .card:nth-child(2) { transform: translate(2px, -2px); }
-  .pile > .card:nth-child(3) { transform: translate(4px, -4px); }
-  .pile > .card:nth-child(4) { transform: translate(6px, -6px); }
-
-  /* The action bar stays in reach under the thumb */
-  .action-bar {
-    @apply flex flex-wrap items-center gap-3 rounded-2xl bg-white/90 p-3 shadow-lg ring-1 ring-stone-900/10 backdrop-blur;
-    position: sticky;
-    bottom: 0.75rem;
-    z-index: 5;
-  }
-  .action-bar .status { @apply order-last basis-full sm:order-none sm:basis-auto sm:grow; }
-  .sum-wrap { @apply flex items-center gap-2; }
-  .sum { @apply inline-block font-mono text-2xl font-bold text-stone-500; transition: color 0.2s var(--ease-move); }
-  .sum.ok { @apply text-emerald-600; animation: pulse-ok 0.3s var(--ease-move); }
-  .sum.bad { @apply text-rose-600; }
-
-  /* Icons crossfade with scale and blur instead of swapping */
-  .status-icon {
-    @apply inline-grid size-7 place-items-center rounded-full bg-stone-200 text-stone-500;
-    transition: background-color 0.2s var(--ease-move), color 0.2s var(--ease-move);
-  }
-  .status-icon svg {
-    @apply size-4;
-    grid-area: 1 / 1;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: opacity 0.2s var(--ease-move), scale 0.2s var(--ease-move), filter 0.2s var(--ease-move);
-  }
-  .status-icon .check { opacity: 0; scale: 0.4; filter: blur(4px); }
-  .status-icon.ok { @apply bg-emerald-600 text-white; }
-  .status-icon.ok .dash { opacity: 0; scale: 0.4; filter: blur(4px); }
-  .status-icon.ok .check { opacity: 1; scale: 1; filter: none; }
 
   /* Toggle with a knob that squashes while pressed */
   .switch {

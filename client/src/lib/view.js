@@ -58,3 +58,17 @@ export function stallBanner ({ stall, receivedAt, now }) {
 export function motionScale (plays, { floor = 0.5, perPlay = 0.01 } = {}) {
   return Math.max(floor, 1 - plays * perPlay)
 }
+
+// Chairs around the table from the viewer's seat: you at the bottom, then clockwise.
+// With 2 players the opponent sits across, with 4 the partner does. See docs/RULES.md#players-and-teams
+const SLOTS = { 1: ['top'], 3: ['left', 'top', 'right'] }
+
+export function seatsAround (players, youId) {
+  const start = Math.max(0, players.findIndex(p => p.id === youId))
+  const ordered = [...players.slice(start), ...players.slice(0, start)]
+  const slots = SLOTS[ordered.length - 1] ?? []
+  return {
+    you: ordered[0],
+    others: ordered.slice(1).map((player, i) => ({ player, slot: slots[i] }))
+  }
+}

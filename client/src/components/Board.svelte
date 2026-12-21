@@ -3,16 +3,27 @@
   import { SvelteSet } from 'svelte/reactivity'
   import CardView from './CardView.svelte'
   import DeckPile from './DeckPile.svelte'
+  import Seat from './Seat.svelte'
   import StallBanner from './StallBanner.svelte'
   import { EVENTS } from '../../../shared/events.js'
   import { TEAMS, TAKE_SUM } from '../../../shared/constants.js'
   import { request } from '../lib/connection.js'
   import { motion } from '../lib/motion.js'
-  import { selectionSum, canDiscard, canCapture, prune } from '../lib/view.js'
+  import { selectionSum, canDiscard, canCapture, prune, seatsAround } from '../lib/view.js'
 
   let { view } = $props()
 
   const { send, receive } = motion
+
+  const SUM_COLOR = { '': 'text-stone-500', ok: 'text-emerald-600 animate-pulse-ok', bad: 'text-rose-600' }
+
+  // Where each chair sits on the table. On a phone the opponents share one row above the table.
+  const PLACEMENT = {
+    top: 'col-start-2 row-start-1 w-full md:w-auto',
+    left: 'col-start-1 row-start-1 w-full md:row-start-2 md:w-auto',
+    right: 'col-start-3 row-start-1 w-full md:row-start-2 md:w-auto',
+    you: 'col-span-3 col-start-1 row-start-3'
+  }
 
   let selectedHand = $state(null)
   let selectedTable = new SvelteSet()
@@ -21,6 +32,9 @@
   const round = $derived(view.round)
   const me = $derived(round.players.find(p => p.id === view.you))
   const myTurn = $derived(round.currentPlayerId === view.you)
+  const seating = $derived(seatsAround(round.players, view.you))
+  const slotOf = $derived(new Map([[seating.you.id, 'you'], ...seating.others.map(o => [o.player.id, o.slot])]))
+  const sideSeats = $derived(seating.others.length > 1) // 4 players: opponents also sit left and right
   const onTurn = $derived(round.players.find(p => p.id === round.currentPlayerId))
   const handCard = $derived(me?.hand?.find(c => c.id === selectedHand) ?? null)
   const sum = $derived(selectionSum({ handCard, table: round.table, selectedTableIds: selectedTable }))
@@ -62,103 +76,122 @@
   }
 </script>
 
-<header class="scorebar" aria-label="Placar">
+<header class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 rounded-2xl bg-stone-900 px-5 py-3 text-white shadow-lg" aria-label="Placar">
   {#each TEAMS as t (t)}
-    <p class="team-score">
-      <span class="team-name">Equipe {t}:</span>
-      {#key view.scores[t]}<span class="num pulse">{view.scores[t]}</span>{/key}
+    <p class="flex items-baseline gap-2 text-lg">
+      <span>Equipe {t}:</span>
+      {#key view.scores[t]}<span class="inline-block animate-pulse-ok font-mono text-3xl font-bold text-amber-300">{view.scores[t]}</span>{/key}
     </p>
   {/each}
-  <p class="goal">Meta: {view.targetScore}</p>
+  <p class="text-sm text-white/60">Meta: {view.targetScore}</p>
 </header>
 
 <StallBanner {view} />
 
-<ol class="seat-grid" aria-label="Jogadores">
-  {#each round.players as p, i (p.id)}
-    {@const info = view.players.find(x => x.id === p.id)}
-    <li style="--i: {i}" aria-current={p.id === round.currentPlayerId ? 'step' : undefined} class:offline={!info.connected}>
-      <p class="seat-name">
-        {p.name}{p.id === view.you ? ' (Você)' : ''}
-        {#if !info.connected}<span class="muted">(desconectado)</span>{/if}
-      </p>
-      <p class="seat-team">Equipe {p.team}</p>
-      <p class="seat-meta">
-        <span class="pips" role="img" aria-label="{p.handSize} cartas na mão">
-          {#each Array(p.handSize) as _, k (k)}<i></i>{/each}
-        </span>
-        {#key p.capturedCount}<span class="pulse">{p.capturedCount}</span>{/key} capturadas
-      </p>
-      {#if p.escovas || p.hasSeteBelo}
-        <p class="seat-badges">
-          {#each Array.from({ length: p.escovas }) as _, k (k)}
-            <span class="badge pulse" title="{p.escovas} Escovas"><img src="/images/escova.png" alt="Escova" /></span>
-          {/each}
-          {#if p.hasSeteBelo}
-            <span class="badge pulse" title="Sete belo (7 de ouros)"><img src="/images/7belo.png" alt="Sete belo (7 de ouros)" /></span>
-          {/if}
-        </p>
-      {/if}
-    </li>
-  {/each}
-</ol>
+<!-- One table: a wooden rim, one piece of felt, the house in the middle and the hand in a tray at the bottom -->
+<div class="rounded-4xl bg-linear-to-b from-amber-800 to-amber-950 p-2 shadow-2xl ring-1 ring-black/40 md:rounded-[5rem] md:p-3.5">
+  <div
+    class="relative grid grid-cols-3 gap-3 overflow-hidden rounded-3xl bg-emerald-900 bg-[url('/images/background.jpg')] bg-cover p-3
+      text-white ring-2 ring-gold/50 ring-inset md:grid-cols-[minmax(0,11rem)_1fr_minmax(0,11rem)] md:rounded-[4.4rem] md:p-6"
+  >
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-radial-[at_50%_35%] from-white/10 to-black/40"></div>
 
-<section class="felt" aria-labelledby="table-title">
-  <h2 id="table-title">
-    Mesa
-    <span class="muted pl-3">Monte: {round.deckSize} cartas</span>
-  </h2>
-  <div class="table-area">
-    <DeckPile count={round.deckSize} />
-    <div class="table-cards">
-      {#if round.table.length}
-        {#each round.table as c (c.id)}
-          <div class="slot" in:receive={{ key: c.id }} out:send={{ key: c.id }} animate:flip={{ duration: motion.ms(200) }}>
-            <CardView card={c} selectable={myTurn} selected={selectedTable.has(c.id)} onselect={toggleTable} />
-          </div>
-        {/each}
-      {:else}
-        <p class="text-white/80">Mesa vazia</p>
-      {/if}
-    </div>
-  </div>
-</section>
-
-<section class="felt" aria-labelledby="hand-title">
-  <h2 id="hand-title">Minhas cartas</h2>
-  <div class="hand-area" class:waiting={!myTurn}>
-    {#if me?.hand}
-      {#each me.hand as c, i (c.id)}
-        <div
-          class="slot"
-          class:dim={selectedHand && selectedHand !== c.id}
-          in:receive={{ key: c.id, delay: motion.ms(i * 70) }}
-          out:send={{ key: c.id }}
-          animate:flip={{ duration: motion.ms(200) }}
-        >
-          <CardView card={c} selectable={myTurn} selected={selectedHand === c.id} onselect={pickHand} />
-        </div>
+    <ol class="contents" aria-label="Jogadores">
+      {#each round.players as p, i (p.id)}
+        <Seat
+          player={p}
+          info={view.players.find(x => x.id === p.id)}
+          you={p.id === view.you}
+          current={p.id === round.currentPlayerId}
+          placement={PLACEMENT[slotOf.get(p.id)]}
+          index={i}
+        />
       {/each}
-    {/if}
-  </div>
-</section>
+    </ol>
 
-<section class="action-bar" aria-label="Jogada">
-  <div class="sum-wrap">
-    <span class="status-icon" class:ok={sum === TAKE_SUM} aria-hidden="true">
-      <svg class="dash" viewBox="0 0 24 24"><path d="M6 12h12" /></svg>
-      <svg class="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-    </span>
-    <output class="sum {sumClass}" aria-label="Soma das cartas selecionadas">Soma: {sum}</output>
+    <section
+      class="relative col-span-3 col-start-1 row-start-2 flex items-center gap-4 rounded-4xl bg-black/10 p-3 ring-1 ring-white/10 {sideSeats ? 'md:col-span-1 md:col-start-2' : 'md:col-span-3 md:col-start-1'}"
+      aria-labelledby="table-title"
+    >
+      <div class="flex flex-col items-center gap-2">
+        <DeckPile count={round.deckSize} />
+        <p class="text-xs text-white/70">Monte: {round.deckSize}</p>
+      </div>
+      <h2 id="table-title" class="absolute -top-2.5 left-8 rounded-full bg-emerald-950 px-3 py-0.5 text-xs font-semibold tracking-widest text-gold uppercase ring-1 ring-gold/40">Mesa</h2>
+      <div class="flex min-h-40 min-w-0 grow flex-col gap-1">
+        <div class="table-cards flex grow flex-wrap items-center justify-center gap-1">
+          {#if round.table.length}
+            {#each round.table as c (c.id)}
+              <div class="inline-block" in:receive={{ key: c.id }} out:send={{ key: c.id }} animate:flip={{ duration: motion.ms(200) }}>
+                <CardView card={c} selectable={myTurn} selected={selectedTable.has(c.id)} onselect={toggleTable} />
+              </div>
+            {/each}
+          {:else}
+            <p class="text-white/80">Mesa vazia</p>
+          {/if}
+        </div>
+      </div>
+    </section>
+
+    <!-- The hand tray: the same felt, a shade darker, with a curved gold edge -->
+    <div
+      aria-hidden="true"
+      class="col-span-3 col-start-1 row-span-2 row-start-3 -mx-3 -mt-1 -mb-3 rounded-t-[50%_3rem] border-t border-gold/40
+        bg-linear-to-b from-black/30 to-black/10 md:-mx-6 md:-mb-6"
+    ></div>
+
+    <section class="col-span-3 col-start-1 row-start-4 flex flex-col items-center" aria-labelledby="hand-title">
+      <h2 id="hand-title" class="sr-only">Minhas cartas</h2>
+      <div class="hand-area flex min-h-40 flex-wrap items-center justify-center gap-1 {myTurn ? '' : 'brightness-90 saturate-75'}">
+        {#if me?.hand}
+          {#each me.hand as c, i (c.id)}
+            <div
+              class="inline-block transition-opacity duration-200 ease-move {selectedHand && selectedHand !== c.id ? 'opacity-55' : ''}"
+              in:receive={{ key: c.id, delay: motion.ms(i * 70) }}
+              out:send={{ key: c.id }}
+              animate:flip={{ duration: motion.ms(200) }}
+            >
+              <CardView card={c} selectable={myTurn} selected={selectedHand === c.id} onselect={pickHand} />
+            </div>
+          {/each}
+        {/if}
+      </div>
+    </section>
   </div>
-  <p class="muted status" role="status">
+</div>
+
+<section class="sticky bottom-3 z-5 flex flex-wrap items-center gap-3 rounded-2xl bg-white/90 p-3 shadow-lg ring-1 ring-stone-900/10 backdrop-blur" aria-label="Jogada">
+  <div class="flex items-center gap-2">
+    <span
+      class="group/icon grid size-7 place-items-center rounded-full bg-stone-200 text-stone-500 transition-colors duration-200 ease-move
+        data-ok:bg-emerald-600 data-ok:text-white"
+      data-ok={sum === TAKE_SUM ? '' : undefined}
+      aria-hidden="true"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        class="col-start-1 row-start-1 size-4 fill-none stroke-current stroke-[2.5] transition duration-200 ease-move
+          group-data-ok/icon:scale-40 group-data-ok/icon:opacity-0 group-data-ok/icon:blur-xs"
+      ><path d="M6 12h12" stroke-linecap="round" /></svg>
+      <svg
+        viewBox="0 0 24 24"
+        class="col-start-1 row-start-1 size-4 scale-40 fill-none stroke-current stroke-[2.5] opacity-0 blur-xs transition duration-200 ease-move
+          group-data-ok/icon:scale-100 group-data-ok/icon:opacity-100 group-data-ok/icon:blur-none"
+      ><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </span>
+    <output
+      class="inline-block font-mono text-2xl font-bold transition-colors duration-200 ease-move {SUM_COLOR[sumClass]}"
+      aria-label="Soma das cartas selecionadas"
+    >Soma: {sum}</output>
+  </div>
+  <p class="muted order-last basis-full sm:order-0 sm:min-w-0 sm:grow sm:basis-0" role="status">
     {#if myTurn}
       Sua vez: escolha uma carta da mão e, se quiser capturar, cartas da mesa que somem 15.
     {:else}
       Aguardando {onTurn?.name ?? ''}
     {/if}
   </p>
-  <button type="button" class="btn btn-lg" class:btn-primary={capturing} disabled={!actionOk} onclick={play}>
+  <button type="button" class="btn min-h-14 flex-1 text-base sm:min-w-56 sm:flex-none" class:btn-primary={capturing} disabled={!actionOk} onclick={play}>
     {capturing ? 'Capturar' : 'Descartar'}
   </button>
 </section>

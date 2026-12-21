@@ -5,6 +5,7 @@ import {
   canDiscard,
   canCapture,
   prune,
+  seatsAround,
   motionScale,
   selectionSum,
   stallBanner
@@ -128,5 +129,21 @@ describe('motion scale', () => {
     assert.equal(motionScale(0), 1)
     assert.ok(motionScale(20) < motionScale(10))
     assert.equal(motionScale(10_000), 0.5)
+  })
+})
+
+describe('seats around the table', () => {
+  const seats = ids => ids.map(id => ({ id }))
+
+  test('2 players: the opponent sits across', () => {
+    const { you, others } = seatsAround(seats(['a', 'b']), 'b')
+    assert.equal(you.id, 'b')
+    assert.deepEqual(others.map(o => [o.player.id, o.slot]), [['a', 'top']])
+  })
+
+  test('4 players: clockwise from you, so the partner sits across', () => {
+    const { you, others } = seatsAround(seats(['a', 'b', 'c', 'd']), 'b')
+    assert.equal(you.id, 'b')
+    assert.deepEqual(others.map(o => [o.player.id, o.slot]), [['c', 'left'], ['d', 'top'], ['a', 'right']])
   })
 })

@@ -67,6 +67,10 @@ The hamburger button in the header opens `Menu.svelte`: account (sign in, histor
 
 Colours, easing, fonts and animations are theme tokens in `@theme static` (`text-gold`, `ease-enter`, `font-display`, `animate-rise`). Components use utility classes in the markup. Repeated markup becomes a Svelte component (`Modal`, `Select`, `TextField`), not a CSS class. Custom CSS stays only where Tailwind has no answer: the card sprite sheets and their per-deck variables, `@keyframes`, the felt surface gradients and the global reduced-motion rule. Older rules (`.btn`, `.panel`, `.felt`, seat and action-bar classes) still use `@apply` and are migrated when their component is next reworked.
 
+## The table is one piece
+
+The board is a single table: a wooden rim, one piece of felt, the seats on its edge, the house (deck and table cards) as a soft inset in the middle and the player's hand in a darker tray with a curved gold edge. The division is a shade and a hairline, not a separate box. `seatsAround` in `lib/view.js` puts you at the bottom and the others clockwise, so the partner sits across in 4 players. The seats are one `<ol>` with `display: contents`, so each chair is a grid item of the felt. On a phone the opponents share one row above the table. The 3x4 grid places every item explicitly (`col-start`, `row-start`), because auto-placement pushed items into extra columns.
+
 ## Selectable cards are buttons
 
 A card you can play is a real `<button>`, which handles Space and Enter natively. Cards you cannot play are labelled images. A custom keydown handler would fight the browser and double-fire.
