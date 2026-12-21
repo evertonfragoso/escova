@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "client/src/components/Board.svelte": {
-    "mtime": 1797733310.657828,
-    "seen": 1797740288.4587219,
-    "ast_hash": "406cc1c0b2226b21d6052e7d7625364d",
+    "mtime": 1797815023.0752907,
+    "seen": 1797816524.3306606,
+    "ast_hash": "12a144797ecc7a4ed847b7f0f593e52f",
     "semantic_hash": ""
   },
   "client/src/components/CardView.svelte": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "client/src/components/DeckPile.svelte": {
-    "mtime": 1796214707.0,
-    "seen": 1796456515.7020595,
-    "ast_hash": "652ee4229649a27b19e69ea727d395fa",
+    "mtime": 1797813185.3471982,
+    "seen": 1797816524.3306656,
+    "ast_hash": "4bd91fd61e0707666151614d2c564f14",
     "semantic_hash": ""
   },
   "client/src/components/GameOver.svelte": {
@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "client/src/lib/view.js": {
-    "mtime": 1797733310.65903,
-    "seen": 1797740288.4587462,
-    "ast_hash": "77fcebbbcc906051143d13e17bc11416",
+    "mtime": 1797813185.3473053,
+    "seen": 1797816524.3306935,
+    "ast_hash": "7b257233ad0365d4a37dfee801fb93df",
     "semantic_hash": ""
   },
   "client/src/main.js": {
@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "client/src/styles/app.css": {
-    "mtime": 1797808440.2445588,
-    "seen": 1797808667.6075737,
-    "ast_hash": "a56918b3cc549e088108f790756dc0e5",
+    "mtime": 1797813468.8079631,
+    "seen": 1797816524.3306963,
+    "ast_hash": "f460c9de28bad3146ea51634419c962f",
     "semantic_hash": ""
   },
   "eslint.config.mjs": {
@@ -192,15 +192,15 @@
     "semantic_hash": ""
   },
   "test/client-view.test.js": {
-    "mtime": 1797733310.659453,
-    "seen": 1797740288.4587846,
-    "ast_hash": "8bb8b9457071f6a68170ed8d24a1fc6d",
+    "mtime": 1797813185.3478887,
+    "seen": 1797816524.3307319,
+    "ast_hash": "2ffb24ecef102d9f3aacebd4f6ef95d6",
     "semantic_hash": ""
   },
   "test/e2e.browser.test.js": {
-    "mtime": 1797740068.7902653,
-    "seen": 1797740288.4587874,
-    "ast_hash": "1702fed5617acfd0bc86490934d8cede",
+    "mtime": 1797813185.3481715,
+    "seen": 1797816524.3307347,
+    "ast_hash": "8a872b20e76567fbfb4791dc9ca76610",
     "semantic_hash": ""
   },
   "test/endgame.test.js": {
@@ -282,21 +282,21 @@
     "semantic_hash": ""
   },
   "docs/DECISIONS.md": {
-    "mtime": 1797806599.6139145,
-    "seen": 1797808667.6077805,
-    "ast_hash": "d45cce626920f7da383a8a8272731b51",
+    "mtime": 1797813185.3473053,
+    "seen": 1797816524.3307605,
+    "ast_hash": "2b4d826a94949267c8e98e662ffae8b0",
     "semantic_hash": ""
   },
   "docs/PROJECT.md": {
-    "mtime": 1797806599.6142416,
-    "seen": 1797808667.6077847,
-    "ast_hash": "d5da2f199842d7e532647e0154b6e2c7",
+    "mtime": 1797813185.347762,
+    "seen": 1797816524.330762,
+    "ast_hash": "55e0428ea71c36c3e169225b5e118eee",
     "semantic_hash": ""
   },
   "docs/RULES.md": {
-    "mtime": 1797497874.192576,
-    "seen": 1797499260.000455,
-    "ast_hash": "a9f3f020315ee6efdc75ccf59b242a41",
+    "mtime": 1797813185.3478887,
+    "seen": 1797816524.3307638,
+    "ast_hash": "405fb4c93554b32e0c873470eb8a21c1",
     "semantic_hash": ""
   },
   "client/public/favicon.svg": {
@@ -312,9 +312,9 @@
     "semantic_hash": ""
   },
   "client/public/images/background.jpg": {
-    "mtime": 1796214648.0,
-    "seen": 1796456515.70227,
-    "ast_hash": "75dc079b46f3a78247862c1145ac7852",
+    "mtime": 1797815507.759415,
+    "seen": 1797816524.330768,
+    "ast_hash": "799670f2a2bebf72d0243b82a49ec923",
     "semantic_hash": ""
   },
   "client/public/images/card_back.png": {
@@ -471,6 +471,12 @@
     "mtime": 1797806599.6139145,
     "seen": 1797808667.6075358,
     "ast_hash": "7401a5b8792c2a35f8360e6e05b38bb5",
+    "semantic_hash": ""
+  },
+  "client/src/components/Seat.svelte": {
+    "mtime": 1797813185.3473053,
+    "seen": 1797816524.330678,
+    "ast_hash": "7499b4f11860238ed223712e5c5adf75",
     "semantic_hash": ""
   },
   "package-lock.json": {
