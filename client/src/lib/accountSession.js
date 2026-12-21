@@ -3,12 +3,12 @@ const KEY = 'escova.account'
 
 export const accountSession = {
   get () {
-    try { return localStorage.getItem(KEY) } catch { return null }
+    try { return sessionStorage.getItem(KEY) } catch { return null }
   },
   save (token) {
-    try { localStorage.setItem(KEY, token) } catch { /* private mode: signed in until reload */ }
+    try { sessionStorage.setItem(KEY, token) } catch { /* private mode: signed in until reload */ }
   },
   clear () {
-    try { localStorage.removeItem(KEY) } catch { /* nothing to clear */ }
+    try { sessionStorage.removeItem(KEY) } catch { /* nothing to clear */ }
   }
 }
