@@ -282,15 +282,15 @@
     "semantic_hash": ""
   },
   "docs/DECISIONS.md": {
-    "mtime": 1797813185.3473053,
-    "seen": 1797816524.3307605,
-    "ast_hash": "2b4d826a94949267c8e98e662ffae8b0",
+    "mtime": 1797839889.1738055,
+    "seen": 1797840818.066609,
+    "ast_hash": "a2b49e7c6abd8b352ae8ac17f7755427",
     "semantic_hash": ""
   },
   "docs/PROJECT.md": {
-    "mtime": 1797813185.347762,
-    "seen": 1797816524.330762,
-    "ast_hash": "55e0428ea71c36c3e169225b5e118eee",
+    "mtime": 1797839889.1739326,
+    "seen": 1797840818.06661,
+    "ast_hash": "429cb38986052517e3e44a97939673a3",
     "semantic_hash": ""
   },
   "docs/RULES.md": {
@@ -474,9 +474,9 @@
     "semantic_hash": ""
   },
   "client/src/components/Seat.svelte": {
-    "mtime": 1797813185.3473053,
-    "seen": 1797816524.330678,
-    "ast_hash": "7499b4f11860238ed223712e5c5adf75",
+    "mtime": 1797839889.1728928,
+    "seen": 1797840818.0665262,
+    "ast_hash": "4bd82898884f42bbd94dc90d2429b7c4",
     "semantic_hash": ""
   },
   "package-lock.json": {

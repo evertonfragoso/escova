@@ -1,17 +1,17 @@
 # Graph Report - escova  (2026-12-21)
 
 ## Corpus Check
-- 72 files · ~31,862 words
+- 72 files · ~32,037 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 1 file(s) not represented in the graph (top: (none) 1)
 
 ## Summary
-- 653 nodes · 1225 edges · 43 communities (33 shown, 10 thin omitted)
+- 653 nodes · 1228 edges · 42 communities (33 shown, 9 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 29 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `af5d9dcf`
+- Built from commit: `ff00891c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -57,8 +57,7 @@
 - RoomStore
 - CardView.svelte
 - DeckPile.svelte
-- svelte
-- Seat.svelte
+- motion.js
 
 ## God Nodes (most connected - your core abstractions)
 1. `Room` - 61 edges
@@ -70,15 +69,15 @@
 7. `Player` - 20 edges
 8. `Game` - 19 edges
 9. `Deck` - 18 edges
-10. `Escova rules and the rules as implemented` - 17 edges
+10. `Card` - 17 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Motion follows a fixed rulebook` --references--> `motionScale()`  [INFERRED]
   docs/DECISIONS.md → client/src/lib/view.js
-- `The table is one piece` --references--> `seatsAround()`  [INFERRED]
-  docs/DECISIONS.md → client/src/lib/view.js
 - `The engine takes an injectable random source` --references--> `Deck`  [INFERRED]
   docs/DECISIONS.md → shared/engine/Deck.js
+- `The table is one piece` --references--> `seatsAround()`  [INFERRED]
+  docs/DECISIONS.md → client/src/lib/view.js
 - `Team choice and ready flags live in `Room`` --references--> `Room`  [INFERRED]
   docs/DECISIONS.md → server/Room.js
 - `Team choice and ready flags live in `Room`` --references--> `Game`  [INFERRED]
@@ -87,7 +86,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (43 total, 10 thin omitted)
+## Communities (42 total, 9 thin omitted)
 
 ### Community 0 - "e2e.browser.test.js"
 Cohesion: 0.31
@@ -182,8 +181,8 @@ Cohesion: 0.13
 Nodes (3): Deck, Round, scripted()
 
 ### Community 26 - "view.js"
-Cohesion: 0.27
-Nodes (10): activeDialog(), canCapture(), canDiscard(), prune(), seatsAround(), selectionSum(), SLOTS, stallBanner() (+2 more)
+Cohesion: 0.25
+Nodes (11): activeDialog(), canCapture(), canDiscard(), motionScale(), prune(), seatsAround(), selectionSum(), SLOTS (+3 more)
 
 ### Community 27 - "Player"
 Cohesion: 0.18
@@ -205,10 +204,6 @@ Nodes (6): EVENTS, accountsDb, clients, emit(), readyUp(), { server, io }
 Cohesion: 0.22
 Nodes (5): MIGRATIONS, DEFAULT_DECK_STYLE, DIST, { server, io }, walk()
 
-### Community 32 - "Motion"
-Cohesion: 0.36
-Nodes (3): Motion, motion, motionScale()
-
 ### Community 33 - "e2e.browser.test.js"
 Cohesion: 0.29
 Nodes (3): myTurnLabel(), pageOnTurn(), { server, io }
@@ -221,8 +216,12 @@ Nodes (6): @sveltejs/vite-plugin-svelte@^7.3.3, @tailwindcss/vite@^4.3.5, vite@^
 Cohesion: 0.29
 Nodes (5): banner, error, now, setPaused(), { view }
 
+### Community 41 - "motion.js"
+Cohesion: 0.33
+Nodes (3): { player, info, you = false, current = false, placement = '', index = 0 }, motion, svelte
+
 ## Knowledge Gaps
-- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
