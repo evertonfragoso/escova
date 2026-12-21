@@ -91,10 +91,10 @@
 <!-- One table: a wooden rim, one piece of felt, the house in the middle and the hand in a tray at the bottom -->
 <div class="rounded-4xl bg-linear-to-b from-amber-800 to-amber-950 p-2 shadow-2xl ring-1 ring-black/40 md:rounded-[5rem] md:p-3.5">
   <div
-    class="relative grid grid-cols-3 gap-3 overflow-hidden rounded-3xl bg-emerald-900 bg-[url('/images/background.jpg')] bg-cover p-3
+    class="relative isolate grid grid-cols-3 gap-3 overflow-hidden rounded-3xl bg-emerald-900 bg-[url('/images/background.jpg')] bg-cover p-3
       text-white ring-2 ring-gold/50 ring-inset md:grid-cols-[minmax(0,11rem)_1fr_minmax(0,11rem)] md:rounded-[4.4rem] md:p-6"
   >
-    <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-radial-[at_50%_35%] from-white/10 to-black/40"></div>
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-radial-[at_50%_35%] from-white/10 to-black/40"></div>
 
     <ol class="contents" aria-label="Jogadores">
       {#each round.players as p, i (p.id)}
