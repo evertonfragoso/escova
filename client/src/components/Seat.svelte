@@ -1,7 +1,11 @@
 <script>
+  import { motion } from '../lib/motion.js'
+
   // One chair on the rim of the table: who sits here, their cards and badges.
   // The seat on turn is lit and the others step back. See docs/DECISIONS.md#motion-follows-a-fixed-rulebook
   let { player, info, you = false, current = false, placement = '', index = 0 } = $props()
+
+  const { receive } = motion
 </script>
 
 <li
@@ -44,5 +48,16 @@
         {/if}
       </p>
     {/if}
+  </div>
+  <!-- Captured cards land here: each one is the receiving half of the flight from the table, matched by card id.
+       Every card stays mounted and fully opaque, because the flight measures the node it lands on. -->
+  <div class="relative ml-auto aspect-(--card_ratio) w-5 shrink-0 sm:w-7" aria-hidden="true">
+    {#each player.captured as c, i (c.id)}
+      <span
+        in:receive={{ key: c.id }}
+        class="absolute size-full rounded-[3px] bg-(image:--deck_back) bg-cover shadow-sm ring-1 ring-black/40"
+        style="left: {(i % 4) * 1.5}px; top: {-(i % 4) * 1.5}px"
+      ></span>
+    {/each}
   </div>
 </li>
