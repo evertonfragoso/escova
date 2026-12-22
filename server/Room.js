@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import createBot from './bots/createBot.js'
 import Game from '../shared/engine/Game.js'
 import Player from '../shared/engine/Player.js'
 import {
@@ -416,6 +417,7 @@ export default class Room {
       })),
       roomId: this.id,
       started: this.started,
+      isCreator: seatId === this.creatorSeatId,
       swap: this._swapViewFor(seatId),
       targetScore: this.targetScore,
       visibility: this.visibility,

@@ -30,6 +30,9 @@
       {#if !info.connected}<span class="font-normal text-white/60">(desconectado)</span>{/if}
     </p>
     <p class="text-xs tracking-wide text-white/60 uppercase">Equipe {player.team}</p>
+    {#if player.isBot}
+      <p class="text-xs text-gold">Bot · {player.difficulty}</p>
+    {/if}
     <p class="flex items-center gap-1.5 text-xs">
       <span class="inline-flex gap-0.5" role="img" aria-label="{player.handSize} cartas na mão">
         {#each Array(player.handSize) as _, k (k)}

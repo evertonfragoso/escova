@@ -1,14 +1,16 @@
 <script>
   import { EVENTS } from '../../../shared/events.js'
-  import { TEAMS } from '../../../shared/constants.js'
+  import { BOT_DIFFICULTIES, TEAMS } from '../../../shared/constants.js'
   import { request } from '../lib/connection.js'
 
   let { view } = $props()
 
   let error = $state('')
+  let difficulty = $state('normal')
 
   const slots = $derived(view.capacity / 2)
   const me = $derived(view.players.find(p => p.id === view.you))
+  const isCreator = $derived(view.isCreator)
   const outgoing = $derived(view.swap.outgoing)
   const members = team => view.players.filter(p => p.team === team)
   const nameOf = id => view.players.find(p => p.id === id)?.name
@@ -17,6 +19,9 @@
     const res = await request(event, payload)
     error = res.ok ? '' : res.error
   }
+
+  async function addBot (team) { await send(EVENTS.ROOM_BOT_ADD, { team, difficulty }) }
+  async function removeBot (seatId) { await send(EVENTS.ROOM_BOT_REMOVE, { seatId }) }
 
   async function setReady (box) {
     const res = await request(EVENTS.ROOM_READY, { ready: box.checked })
@@ -41,8 +46,14 @@
         {#each members(team) as p (p.id)}
           <li class="flex flex-wrap items-center gap-2">
             <span class="font-medium">{p.name}{p.id === view.you ? ' (Você)' : ''}</span>
+            {#if p.isBot}
+              <span class="muted">Bot · {p.difficulty}</span>
+              {#if isCreator}
+                <button type="button" class="btn" onclick={() => removeBot(p.id)}>Remover bot</button>
+              {/if}
+            {/if}
             {#if p.ready}<span class="muted">pronto</span>{/if}
-            {#if p.team !== me.team}
+            {#if !p.isBot && p.team !== me.team}
               {#if outgoing?.to === p.id && outgoing.status === 'pending'}
                 <span class="muted">aguardando resposta</span>
                 <button type="button" class="btn" onclick={() => send(EVENTS.ROOM_SWAP_CANCEL, {})}>Cancelar</button>
@@ -56,9 +67,21 @@
           </li>
         {/each}
         {#each Array(slots - members(team).length) as _, i (i)}
-          <li class="muted flex items-center gap-2">
+          <li class="muted flex flex-wrap items-center gap-2">
             Vaga livre
-            {#if me.team !== team && i === 0}
+            {#if isCreator}
+              <label class="sr-only" for="bot-difficulty-{team}-{i}">Dificuldade do bot</label>
+              <select
+                id="bot-difficulty-{team}-{i}"
+                class="rounded-lg border border-stone-300 bg-white px-2 py-1 text-sm text-stone-900"
+                bind:value={difficulty}
+              >
+                {#each BOT_DIFFICULTIES as level (level)}
+                  <option value={level}>{level === 'easy' ? 'Fácil' : level === 'normal' ? 'Normal' : 'Difícil'}</option>
+                {/each}
+              </select>
+              <button type="button" class="btn" onclick={() => addBot(team)}>Adicionar bot</button>
+            {:else if me.team !== team && i === 0}
               <button type="button" class="btn" onclick={() => send(EVENTS.ROOM_TEAM, { team })}>Entrar na equipe</button>
             {/if}
           </li>
@@ -68,9 +91,11 @@
   {/each}
 </div>
 
-<label class="flex items-center gap-2 text-sm">
-  <input type="checkbox" class="switch" checked={me.ready} onchange={e => setReady(e.currentTarget)} />
-  Pronto
-</label>
+{#if !me.isBot}
+  <label class="flex items-center gap-2 text-sm">
+    <input type="checkbox" class="switch" checked={me.ready} onchange={e => setReady(e.currentTarget)} />
+    Pronto
+  </label>
+{/if}
 <p class="muted">O jogo começa quando a sala encher e todos estiverem prontos.</p>
 <p class="error" role="alert">{error}</p>
