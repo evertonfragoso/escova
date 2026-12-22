@@ -32,7 +32,7 @@
             <tr style="--i: {i}" class="animate-rise [animation-delay:calc(.2s+var(--i)*45ms)] even:bg-stone-100">
               <td class="py-1 align-top">{when(g.finishedAt)}</td>
               <td class="py-1">
-                {RESULTS[g.result]}
+                {RESULTS[g.result]}{#if g.forfeit} · {g.result === 'won' ? 'o adversário desistiu' : 'desistência'}{/if}
                 <small class="muted block">
                   {#if g.partners}com {g.partners} · {/if}contra {g.opponents}
                 </small>

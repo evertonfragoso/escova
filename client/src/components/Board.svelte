@@ -4,6 +4,8 @@
   import CardView from './CardView.svelte'
   import DeckPile from './DeckPile.svelte'
   import Seat from './Seat.svelte'
+  import AbandonPoll from './AbandonPoll.svelte'
+  import ForfeitDialog from './ForfeitDialog.svelte'
   import StallBanner from './StallBanner.svelte'
   import { EVENTS } from '../../../shared/events.js'
   import { TEAMS, TAKE_SUM } from '../../../shared/constants.js'
@@ -28,6 +30,7 @@
   let selectedHand = $state(null)
   let selectedTable = new SvelteSet()
   let error = $state('')
+  let forfeiting = $state(false)
 
   const round = $derived(view.round)
   const me = $derived(round.players.find(p => p.id === view.you))
@@ -83,10 +86,24 @@
       {#key view.scores[t]}<span class="inline-block animate-pulse-ok font-mono text-3xl font-bold text-amber-300">{view.scores[t]}</span>{/key}
     </p>
   {/each}
-  <p class="text-sm text-white/60">Meta: {view.targetScore}</p>
+  <p class="flex items-center gap-3 text-sm text-white/60">
+    Meta: {view.targetScore}
+    {#if !view.winner}
+      <button
+        type="button"
+        class="rounded-lg px-3 py-1 text-xs text-white/70 ring-1 ring-white/20 transition hover:bg-white/10 hover:text-white active:scale-95"
+        onclick={() => (forfeiting = true)}
+      >Desistir</button>
+    {/if}
+  </p>
 </header>
 
 <StallBanner {view} />
+<AbandonPoll {view} />
+
+{#if forfeiting}
+  <ForfeitDialog team={me.team} capacity={view.capacity} onclose={() => (forfeiting = false)} />
+{/if}
 
 <!-- One table: a wooden rim, one piece of felt, the house in the middle and the hand in a tray at the bottom -->
 <div class="rounded-4xl bg-linear-to-b from-amber-800 to-amber-950 p-2 shadow-2xl ring-1 ring-black/40 md:rounded-[5rem] md:p-3.5">

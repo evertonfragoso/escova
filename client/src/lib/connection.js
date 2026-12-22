@@ -25,9 +25,11 @@ socket.on(EVENTS.ROOM_STATE, state => {
 })
 
 // See docs/RULES.md#disconnects
-socket.on(EVENTS.ROOM_ABANDONED, ({ names }) => {
+socket.on(EVENTS.ROOM_ABANDONED, ({ names, reason }) => {
   roundSummary.set(null)
-  notice.set(`Jogo encerrado: ${names.join(', ')} não voltou a tempo.`)
+  notice.set(reason === 'vote'
+    ? `Jogo encerrado por votação: ${names.join(', ')} estava desconectado.`
+    : `Jogo encerrado: ${names.join(', ')} não voltou a tempo.`)
 })
 
 // See docs/DECISIONS.md#game-over-is-one-dialog-not-two

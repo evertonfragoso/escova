@@ -76,3 +76,11 @@ describe('protocol schemas use shared constants', () => {
     assert.equal(preferencesSchema.safeParse({ deckStyle: 'klingon' }).success, false)
   })
 })
+
+describe('abandon vote payload', () => {
+  test('needs a boolean', async () => {
+    const { abandonVoteSchema } = await import('../shared/protocol.js')
+    assert.equal(abandonVoteSchema.safeParse({ agree: true }).success, true)
+    assert.equal(abandonVoteSchema.safeParse({ agree: 'yes' }).success, false)
+  })
+})

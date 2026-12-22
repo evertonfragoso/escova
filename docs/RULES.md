@@ -7,7 +7,7 @@ Everything here is the game as it is coded. Where a rule was decided during deve
 - Accounts are optional. A guest types a name each time and has no history.
 - An account is a username (3-20 letters, digits, `_` or `-`, unique ignoring case) and a password (8-128 characters). The username is the player's name in every room. A guest cannot use a registered name.
 - An account holds one seat at a time. Signing in on another connection moves the seat there, so a player who dropped can rejoin from any device before the timeout.
-- Every game that ends normally, and every public game abandoned by the turn timeout (see Disconnects), is recorded for each seat. Guests are recorded without an account. Winning team = win, other team = loss. An abandoned game is neither. An unfinished game removed by the grace timer is not recorded.
+- Every game that ends normally, every forfeited game, and every game abandoned (by the turn timeout or by a vote, see Disconnects and Leaving a game) is recorded for each seat. Guests are recorded without an account. Winning team = win, other team = loss. A forfeited game counts as a win for the team that did not give up and a loss for the team that did, and is flagged as a forfeit. An abandoned game is neither. An unfinished game removed by the grace timer is not recorded.
 - Five wrong passwords for one username from one client address lock that pair for 10 minutes. The same username from another address is not locked. The count is kept in memory and resets on restart.
 - An account keeps its deck style choice. It is applied when the player signs in, and a new account starts from the browser's current choice.
 
@@ -100,6 +100,13 @@ Team points are split among the players of the team, so the players add up to th
 - When the seat on turn of a public game is disconnected, every connected player sees a banner once 15 seconds remain.
 - Any connected player can pause the countdown. The total pause time per stalled seat is capped at `TURN_PAUSE_MAX_MS` (default 5 minutes). When the cap is spent, the countdown resumes by itself and cannot be paused again for that seat.
 - A player who comes back after their game ended sees a message in the lobby.
+
+## Leaving a game
+
+- **Forfeit.** Any seated player can give up a running game after a confirmation. The team of that seat loses at once, so in a 4-player game the partner loses too, and the other team wins. Every seat sees the game-over dialog with the winner and who gave up. Nothing can be played after that. It is recorded as a forfeit (a loss for the team that gave up, a win for the other).
+- **Vote to end.** While at least one seat is offline, any connected player can propose ending the game. Every connected seat must agree: the proposer's vote counts, and the others answer yes or no. One no declines the vote and the game goes on, and anyone can dismiss the declined notice. The proposer can withdraw a pending vote. Only connected seats propose or vote, so a seat that drops mid-vote stops being needed, and a seat that comes back must answer. If everybody is back, or the game ends, the vote is dropped. A lone connected player ends the game by proposing it.
+- A game ended by a vote is flagged as abandoned, with no result, like a game ended by the turn timeout. The offline seats are removed and the players still connected go back to the room's waiting lobby, which is listed again if the room is public.
+- Both work in public and private rooms. The turn timeout still runs on its own in public rooms.
 
 ## After the game
 

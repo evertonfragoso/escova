@@ -96,8 +96,8 @@ export default class Accounts {
   historyFor (accountId, limit = HISTORY_LIMIT) {
     const stats = this.#db.prepare(`
       SELECT COUNT(*) AS played,
-        COALESCE(SUM(g.status = 'finished' AND g.winner = gp.team), 0) AS won,
-        COALESCE(SUM(g.status = 'finished' AND g.winner <> gp.team), 0) AS lost,
+        COALESCE(SUM(g.status IN ('finished', 'forfeited') AND g.winner = gp.team), 0) AS won,
+        COALESCE(SUM(g.status IN ('finished', 'forfeited') AND g.winner <> gp.team), 0) AS lost,
         COALESCE(SUM(g.status = 'abandoned'), 0) AS abandoned
       FROM game_players gp JOIN games g ON g.id = gp.game_id
       WHERE gp.account_id = ?`).get(accountId)
@@ -119,6 +119,7 @@ export default class Accounts {
       games: games.map(g => ({
         ...g,
         scores: JSON.parse(g.scores),
+        forfeit: g.status === 'forfeited',
         result: g.status === 'abandoned' ? 'abandoned' : (g.winner === g.team ? 'won' : 'lost')
       }))
     }

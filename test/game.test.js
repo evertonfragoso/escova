@@ -131,3 +131,39 @@ describe('Game flow', () => {
     assert.throws(() => game.startRound(), /in progress/)
   })
 })
+
+describe('Forfeit', () => {
+  const fourPlayers = () => [1, 2, 3, 4].map(i => new Player(`p${i}`, `P${i}`))
+
+  test('the team of the seat that gives up loses at once', () => {
+    const game = new Game(fourPlayers(), { rng: seeded(8) })
+    game.startRound()
+    game.forfeitBy('p3') // p3 plays for team A, so B wins
+    assert.equal(game.winner, 'B')
+    assert.deepEqual(game.forfeit, { seatId: 'p3', team: 'A' })
+    assert.equal(game.isOver, true)
+  })
+
+  test('nothing can be played after a forfeit, and a game cannot be forfeited twice', () => {
+    const game = new Game(fourPlayers(), { rng: seeded(9) })
+    const round = game.startRound()
+    game.forfeitBy('p2')
+    assert.throws(() => game.play(round.currentPlayer.id, round.currentPlayer.hand[0].id), /Game is over/)
+    assert.throws(() => game.forfeitBy('p1'), /Game is over/)
+  })
+
+  test('an unknown seat cannot forfeit', () => {
+    const game = new Game(fourPlayers(), { rng: seeded(10) })
+    game.startRound()
+    assert.throws(() => game.forfeitBy('p9'), /Unknown player/)
+  })
+
+  test('the forfeit survives a snapshot', () => {
+    const game = new Game(fourPlayers(), { rng: seeded(11) })
+    game.startRound()
+    game.forfeitBy('p1')
+    const back = Game.restore(JSON.parse(JSON.stringify(game.snapshot())), seeded(11))
+    assert.deepEqual(back.forfeit, game.forfeit)
+    assert.equal(back.winner, 'B')
+  })
+})

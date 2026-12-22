@@ -42,16 +42,22 @@
 
   <p>Placar final (meta {view.targetScore}): {TEAMS.map(t => `${t} ${view.scores[t]}`).join(' · ')}</p>
 
+  {#if view.forfeit}
+    <p>{view.players.find(p => p.id === view.forfeit.seatId)?.name} desistiu: a Equipe {view.forfeit.team} perdeu o jogo.</p>
+  {/if}
+
   <ScoreTable caption="Pontuação individual do jogo" rows={totals} teamTotal={view.scores} />
 
-  <div>
-    <h3 class="mb-1">Rodadas</h3>
-    <ol class="list-decimal pl-5 text-sm">
-      {#each view.history as round, i (i)}
-        <li>Rodada {i + 1}: A {round.points.A} · B {round.points.B}</li>
-      {/each}
-    </ol>
-  </div>
+  {#if view.history.length}
+    <div>
+      <h3 class="mb-1">Rodadas</h3>
+      <ol class="list-decimal pl-5 text-sm">
+        {#each view.history as round, i (i)}
+          <li>Rodada {i + 1}: A {round.points.A} · B {round.points.B}</li>
+        {/each}
+      </ol>
+    </div>
+  {/if}
 
   {#if myVote === undefined}
     {#if canSwap}

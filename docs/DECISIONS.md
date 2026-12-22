@@ -142,6 +142,10 @@ The owner's UI/UX rules apply where the case comes up, not everywhere. What was 
 - Toggle knob squashes while pressed (`.switch`).
 - Not used, no case yet: rubber band (no drag or scroll physics), animated dropdown (the deck picker is a native select).
 
+## Forfeit and the vote to end are separate paths
+
+A forfeit is one seat's own decision, so it ends the game at once with a winner. The vote to end is for a game that an offline seat is holding up, so it has no winner and reuses the abandon path the turn timeout already had (`Room.abandon`, now allowed whenever a seat is offline). The vote lives in `Room` and is not saved: after a restart every seat is offline and the poll would be stale anyway. `RoomManager` re-checks the vote on every `refresh` (connect, disconnect, leave), so a vote that becomes unanimous because an undecided seat dropped completes by itself. The socket payload `ROOM_ABANDONED` carries a `reason` (`timeout` or `vote`) so the notice can say which.
+
 ## Tests
 
 - Unit tests run on Node's test runner and need no browser.

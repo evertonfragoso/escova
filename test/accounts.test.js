@@ -79,3 +79,28 @@ describe('Accounts', () => {
     await accounts.login('Ana', PASSWORD, '2.2.2.2')
   })
 })
+
+describe('Forfeited games in the history', () => {
+  test('a forfeit counts as a win for one team and a loss for the other, and is flagged', async () => {
+    const accounts = new Accounts()
+    const { account: ana } = await accounts.register('Ana', PASSWORD)
+    const { account: bia } = await accounts.register('Bia', PASSWORD)
+    accounts.recordGame({
+      status: 'forfeited',
+      capacity: 2,
+      targetScore: 11,
+      winner: 'A',
+      scores: { A: 4, B: 2 },
+      players: [
+        { seatId: 'p1', name: 'Ana', team: 'A', accountId: ana.id, points: 4 },
+        { seatId: 'p2', name: 'Bia', team: 'B', accountId: bia.id, points: 2 }
+      ]
+    })
+    const winner = accounts.historyFor(ana.id)
+    assert.deepEqual(winner.stats, { played: 1, won: 1, lost: 0, abandoned: 0 })
+    assert.deepEqual([winner.games[0].result, winner.games[0].forfeit], ['won', true])
+    const loser = accounts.historyFor(bia.id)
+    assert.deepEqual(loser.stats, { played: 1, won: 0, lost: 1, abandoned: 0 })
+    assert.deepEqual([loser.games[0].result, loser.games[0].forfeit], ['lost', true])
+  })
+})

@@ -19,6 +19,7 @@ export default class Game {
     this.history = []
     this.round = null
     this.winner = null
+    this.forfeit = null // { seatId, team } of the seat that gave up. See docs/RULES.md#leaving-a-game
   }
 
   static restore (data, rng) {
@@ -27,6 +28,7 @@ export default class Game {
     game.scores = data.scores
     game.history = data.history
     game.winner = data.winner
+    game.forfeit = data.forfeit ?? null
     game.round = data.round ? Round.restore(data.round, players, rng) : null
     return game
   }
@@ -41,6 +43,7 @@ export default class Game {
       scores: this.scores,
       history: this.history,
       winner: this.winner,
+      forfeit: this.forfeit,
       players: this.players.map(p => p.snapshot()),
       round: this.round?.snapshot() ?? null
     }
@@ -60,9 +63,20 @@ export default class Game {
   }
 
   play (playerId, cardId, tableCardIds = []) {
+    if (this.isOver) throw new Error('Game is over')
     if (!this.round) throw new Error('No round in progress')
     this.round.play(playerId, cardId, tableCardIds)
     return this.round.isOver ? this.endRound() : null
+  }
+
+  // The team of the seat that gives up loses at once, so the other team wins.
+  // See docs/RULES.md#leaving-a-game
+  forfeitBy (playerId) {
+    if (this.isOver) throw new Error('Game is over')
+    const player = this.players.find(p => p.id === playerId)
+    if (!player) throw new Error(`Unknown player ${playerId}`)
+    this.winner = TEAMS.find(t => t !== player.team)
+    this.forfeit = { seatId: player.id, team: player.team }
   }
 
   endRound () {

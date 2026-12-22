@@ -41,6 +41,8 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(PASSWORD_MAX)
 })
 
+export const abandonVoteSchema = z.object({ agree: z.boolean() })
+
 export const pauseSchema = z.object({ paused: z.boolean() })
 
 export const playSchema = z.object({

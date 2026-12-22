@@ -10,6 +10,7 @@ import RoomStore from './RoomStore.js'
 import { config } from './config.js'
 import {
   EVENTS,
+  abandonVoteSchema,
   botAddSchema,
   botRemoveSchema,
   createRoomSchema,
@@ -225,6 +226,33 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
       broadcastState(room)
       if (summary) io.to(room.id).emit(EVENTS.ROUND_OVER, summary)
       return {}
+    }))
+
+    // See docs/RULES.md#leaving-a-game
+    socket.on(EVENTS.GAME_FORFEIT, handler(null, () => {
+      const { room, seatId } = session(socket)
+      room.forfeit(seatId)
+      recordGame(room.gameRecord('forfeited'))
+      rooms.watch(room)
+      broadcastState(room)
+    }))
+
+    socket.on(EVENTS.GAME_ABANDON_PROPOSE, handler(null, () => {
+      const { room, seatId } = session(socket)
+      rooms.proposeAbandon(room, seatId)
+      broadcastState(room)
+    }))
+
+    socket.on(EVENTS.GAME_ABANDON_VOTE, handler(abandonVoteSchema, ({ agree }) => {
+      const { room, seatId } = session(socket)
+      rooms.voteAbandon(room, seatId, agree)
+      broadcastState(room)
+    }))
+
+    socket.on(EVENTS.GAME_ABANDON_CANCEL, handler(null, () => {
+      const { room, seatId } = session(socket)
+      room.cancelAbandonPoll(seatId)
+      broadcastState(room)
     }))
 
     socket.on(EVENTS.GAME_PAUSE, handler(pauseSchema, ({ paused }) => {

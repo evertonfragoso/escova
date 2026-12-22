@@ -42,6 +42,7 @@ export default class Room {
     this.tokens = new Map() // secret token -> seat id. See docs/DECISIONS.md#seat-ids-are-public-tokens-are-secret
     this.sockets = new Map() // seat id -> live socket id (absent = disconnected)
     this.rematchVotes = new Map() // seat id -> swap vote after the game. See docs/RULES.md#after-the-game
+    this.abandonPoll = null // { by, status: 'pending' | 'declined', declinedBy, votes: Map }. See docs/RULES.md#leaving-a-game
   }
 
   static _isValidPlayerCount (n) { return PLAYER_COUNTS.includes(n) }
@@ -52,7 +53,15 @@ export default class Room {
     const room = new Room(data.id, data.capacity, { rng, targetScore: data.targetScore, visibility: data.visibility })
     room.nextSeat = data.nextSeat
     room.game = Game.restore(data.game, rng)
-    room.players = room.game.players
+    room.players = room.game.players.map(player => {
+      if (!player.isBot) return player
+
+      const bot = createBot(player.id, player.name, player.team, player.difficulty, rng)
+      Object.assign(bot, player)
+      return bot
+    })
+    room.game.players = room.players
+    if (room.game.round) room.game.round.players = room.players
     room.creatorSeatId = data.creatorSeatId ?? room.players.find(p => !p.isBot)?.id ?? null
     room.tokens = new Map(data.tokens)
     room.accountIds = new Map(data.accountIds)
@@ -68,6 +77,8 @@ export default class Room {
   get connectedCount () { return this.sockets.size }
   get disconnectedSeats () { return this.players.filter(p => !this.isConnected(p.id)) }
   get seatOnTurn () { return this.game?.round?.currentPlayer ?? null }
+  // Somebody is offline in a game that is still running, so the others may end it. See docs/RULES.md#leaving-a-game
+  get canAbandon () { return this.started && !this.game.isOver && this.disconnectedSeats.length > 0 }
   get stalledSeat () { return this.isStalled ? this.seatOnTurn : null }
   get teamCapacity () { return this.capacity / 2 }
   // Shown in the public list only while someone can still join. See docs/RULES.md#lobby
@@ -112,13 +123,74 @@ export default class Room {
   // A public game whose seat on turn never came back: no result, and the room reopens as a lobby.
   // See docs/RULES.md#disconnects
   abandon () {
-    if (!this.isStalled) throw new Error('Game is not stalled')
+    if (!this.canAbandon) throw new Error('Game is not stalled')
     const dropped = this.disconnectedSeats
     dropped.forEach(p => this.removePlayer(p.id))
     this.players.forEach(p => p.reset())
     this.game = null
     this.rematchVotes = new Map()
+    this.abandonPoll = null
     return { seatIds: dropped.map(p => p.id), names: dropped.map(p => p.name) }
+  }
+
+  // A seat gives up: its team loses. See docs/RULES.md#leaving-a-game
+  forfeit (seatId) {
+    if (!this.started) throw new Error('Game has not started')
+    this._seated(seatId)
+    this.game.forfeitBy(seatId)
+    this.abandonPoll = null
+  }
+
+  // Connected seats vote to end a game that an offline seat is holding up. Every connected seat must agree.
+  // See docs/RULES.md#leaving-a-game
+  proposeAbandon (seatId) {
+    this._seated(seatId)
+    if (!this.canAbandon) throw new Error('Nobody is offline')
+    if (!this.isConnected(seatId)) throw new Error('Only a connected seat can propose')
+    if (this.abandonPoll?.status === 'pending') throw new Error('A vote is already open')
+    this.abandonPoll = { by: seatId, status: 'pending', declinedBy: null, votes: new Map([[seatId, true]]) }
+  }
+
+  voteAbandon (seatId, agree) {
+    const poll = this.abandonPoll
+    if (poll?.status !== 'pending') throw new Error('No vote is open')
+    this._seated(seatId)
+    if (!this.isConnected(seatId)) throw new Error('Only a connected seat can vote')
+    if (agree) poll.votes.set(seatId, true)
+    else Object.assign(poll, { status: 'declined', declinedBy: seatId })
+  }
+
+  // The proposer withdraws a pending vote, anyone dismisses a declined one
+  cancelAbandonPoll (seatId) {
+    const poll = this.abandonPoll
+    if (!poll) return
+    if (poll.status === 'pending' && poll.by !== seatId) throw new Error('Only the proposer can cancel the vote')
+    this.abandonPoll = null
+  }
+
+  // The vote is moot once everybody is back or the game is over
+  prunePoll () {
+    if (this.abandonPoll && !this.canAbandon) this.abandonPoll = null
+  }
+
+  get abandonPollPassed () {
+    const poll = this.abandonPoll
+    if (poll?.status !== 'pending') return false
+    const connected = this.players.filter(p => this.isConnected(p.id))
+    return connected.length > 0 && connected.every(p => poll.votes.has(p.id))
+  }
+
+  _abandonPollView () {
+    const poll = this.abandonPoll
+    if (!poll) return null
+    const connected = this.players.filter(p => this.isConnected(p.id)).map(p => p.id)
+    return {
+      by: poll.by,
+      status: poll.status,
+      declinedBy: poll.declinedBy,
+      agreed: connected.filter(id => poll.votes.has(id)),
+      waiting: connected.filter(id => !poll.votes.has(id))
+    }
   }
 
   // See docs/RULES.md#players-and-teams
@@ -152,7 +224,7 @@ export default class Room {
     const name = `${names[Math.floor(this.rng() * names.length)]} (Bot)`
     const seatId = `p${this.nextSeat++}`
 
-    this.players.push(new Player(seatId, name, team, { isBot: true, difficulty }))
+    this.players.push(createBot(seatId, name, team, difficulty, this.rng))
     this.ready.add(seatId)
     this._startIfReady()
     return seatId
@@ -393,6 +465,7 @@ export default class Room {
     this.players = this._seatedByTeam()
     this.ready.clear()
     this.swaps.clear()
+    this.abandonPoll = null
     this.game = new Game(this.players, { rng: this.rng, targetScore: this.targetScore })
     this.game.startRound()
   }
@@ -427,6 +500,8 @@ export default class Room {
 
     return {
       ...base,
+      abandonPoll: this._abandonPollView(),
+      forfeit: this.game.forfeit,
       history: this.game.history,
       rematch: { votes: Object.fromEntries(this.rematchVotes), capacity: this.capacity },
       round: this.game.round.viewFor(seatId),

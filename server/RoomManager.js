@@ -61,6 +61,7 @@ export default class RoomManager {
   refresh (room) {
     this._reconcile(room)
     this._reconcileStall(room)
+    this._checkPoll(room)
     this._persist(room)
     this.onChange()
   }
@@ -69,6 +70,17 @@ export default class RoomManager {
   watch (room) {
     this._reconcileStall(room)
     this._persist(room)
+  }
+
+  // See docs/RULES.md#leaving-a-game
+  proposeAbandon (room, seatId) {
+    room.proposeAbandon(seatId)
+    this._checkPoll(room)
+  }
+
+  voteAbandon (room, seatId, agree) {
+    room.voteAbandon(seatId, agree)
+    this._checkPoll(room)
   }
 
   // What the clients need to draw the countdown, or null when nobody is being waited for
@@ -156,14 +168,20 @@ export default class RoomManager {
     this.stalls.delete(roomId)
   }
 
-  _abandon (room) {
+  // Ends the game when every connected seat agreed to it
+  _checkPoll (room) {
+    room.prunePoll()
+    if (room.abandonPollPassed) this._abandon(room, 'vote')
+  }
+
+  _abandon (room, reason = 'timeout') {
     this._clearStall(room.id)
-    if (!room.isStalled) return
+    if (reason === 'timeout' ? !room.isStalled : !room.canAbandon) return
 
     const record = room.gameRecord('abandoned') // before abandon() removes the seats
     const dropped = room.abandon()
     this.refresh(room) // an empty lobby is removed here, a lobby with players is listed again
-    this.onAbandon(room, dropped, record)
+    this.onAbandon(room, { ...dropped, reason }, record)
   }
 
   _reconcile (room) {

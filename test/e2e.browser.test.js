@@ -163,3 +163,53 @@ test('4 players: all four join, seats show teams A and B, and only one seat is o
 
   for (const p of pages) assert.deepEqual(p.problems, [], `page: ${p.problems.join(' | ')}`)
 })
+
+test('2 players: forfeiting asks first, then ends the game on both screens', { skip, timeout: 60_000 }, async () => {
+  const a = await openPage(await browser.newContext())
+  const b = await openPage(await browser.newContext())
+  const code = await createRoom(a, 'Ana', 2)
+  await joinRoom(b, code, 'Bruno')
+  await ready(a)
+  await ready(b)
+  await a.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
+
+  // The closing dialog stays in the DOM for its exit animation, so the score bar button is addressed through the score bar
+  const scorebar = a.locator('header[aria-label="Placar"]')
+
+  // Backing out of the question changes nothing
+  await scorebar.getByRole('button', { name: 'Desistir' }).click()
+  await a.getByRole('heading', { name: 'Desistir do jogo?' }).waitFor()
+  await a.locator('dialog[open]').getByRole('button', { name: 'Continuar jogando' }).click()
+  await a.getByRole('heading', { name: 'Desistir do jogo?' }).waitFor({ state: 'detached', timeout: 5_000 })
+
+  // Ana is on team A, so team B wins
+  await scorebar.getByRole('button', { name: 'Desistir' }).click()
+  await a.locator('dialog[open]').getByRole('button', { name: 'Desistir', exact: true }).click()
+  for (const page of [a, b]) {
+    await page.getByRole('heading', { name: 'Equipe B venceu o jogo!' }).waitFor({ timeout: 10_000 })
+    await page.getByText('Ana desistiu: a Equipe A perdeu o jogo.').waitFor()
+  }
+
+  assert.deepEqual(a.problems, [], `page A: ${a.problems.join(' | ')}`)
+  assert.deepEqual(b.problems, [], `page B: ${b.problems.join(' | ')}`)
+})
+
+test('2 players: the player left behind votes to end the game when the other one drops', { skip, timeout: 60_000 }, async () => {
+  const a = await openPage(await browser.newContext())
+  const contextB = await browser.newContext()
+  const b = await openPage(contextB)
+  const code = await createRoom(a, 'Ana', 2)
+  await joinRoom(b, code, 'Bruno')
+  await ready(a)
+  await ready(b)
+  await a.locator('.hand-area .card').first().waitFor({ timeout: 10_000 })
+
+  await contextB.close() // Bruno drops
+  await a.getByText('Bruno está desconectado.').waitFor({ timeout: 10_000 })
+  await a.getByRole('button', { name: 'Propor encerrar' }).click()
+
+  // Ana is the only seat left connected, so her vote is unanimous
+  await a.getByText('Jogo encerrado por votação: Bruno estava desconectado.').waitFor({ timeout: 10_000 })
+  await a.getByText('Aguardando jogadores').waitFor()
+  assert.deepEqual(a.problems, [], `page A: ${a.problems.join(' | ')}`)
+})

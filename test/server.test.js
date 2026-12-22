@@ -305,3 +305,103 @@ describe('socket server', () => {
     assert.equal((await emit(guest, EVENTS.ACCOUNT_PREFERENCES, { deckStyle: 'french' })).ok, false)
   })
 })
+
+describe('leaving a game', () => {
+  test('a forfeit ends the game for everyone and lands in the history as a flagged loss', async () => {
+    const a = await client()
+    const b = await client()
+    await emit(a, EVENTS.ACCOUNT_REGISTER, { username: 'Conta6', password: PASSWORD })
+    const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 2 })
+    await emit(a, EVENTS.ROOM_JOIN, { roomId, name: 'x' })
+    await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'Bruno' })
+    await readyUp(a, b)
+    await waitFor(() => a.latest?.started && b.latest?.started)
+
+    assert.equal((await emit(a, EVENTS.GAME_FORFEIT, {})).ok, true)
+    await waitFor(() => a.latest.winner === 'B' && b.latest.winner === 'B')
+    assert.deepEqual(b.latest.forfeit, { seatId: 'p1', team: 'A' })
+
+    const res = await emit(a, EVENTS.ACCOUNT_HISTORY, {})
+    assert.deepEqual(res.stats, { played: 1, won: 0, lost: 1, abandoned: 0 })
+    assert.deepEqual([res.games[0].result, res.games[0].forfeit], ['lost', true])
+  })
+
+  test('nothing can be played after a forfeit', async () => {
+    const a = await client()
+    const b = await client()
+    const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 2 })
+    await emit(a, EVENTS.ROOM_JOIN, { roomId, name: 'A' })
+    await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'B' })
+    await readyUp(a, b)
+    await waitFor(() => a.latest?.started && b.latest?.started)
+    await emit(b, EVENTS.GAME_FORFEIT, {})
+    await waitFor(() => a.latest.winner === 'A')
+
+    const turn = a.latest.round.currentPlayerId === 'p1' ? a : b
+    const card = turn.latest.round.players.find(p => p.id === turn.latest.you).hand[0].id
+    const res = await emit(turn, EVENTS.GAME_PLAY, { cardId: card, tableCardIds: [] })
+    assert.equal(res.ok, false)
+    assert.match(res.error, /over/)
+  })
+
+  test('connected players vote to end a game that an offline player is holding up', async () => {
+    const sockets = await Promise.all([client(), client(), client(), client()])
+    const [a, b, c, d] = sockets
+    const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 4 })
+    for (const [i, s] of sockets.entries()) await emit(s, EVENTS.ROOM_JOIN, { roomId, name: `P${i + 1}` })
+    await readyUp(...sockets)
+    await waitFor(() => sockets.every(s => s.latest?.started))
+
+    assert.equal((await emit(a, EVENTS.GAME_ABANDON_PROPOSE, {})).ok, false, 'nobody is offline yet')
+    d.disconnect()
+    await waitFor(() => a.latest.players.find(p => p.id === 'p4').connected === false)
+
+    const abandoned = new Promise(resolve => a.once(EVENTS.ROOM_ABANDONED, resolve))
+    assert.equal((await emit(a, EVENTS.GAME_ABANDON_PROPOSE, {})).ok, true)
+    await waitFor(() => b.latest.abandonPoll?.by === 'p1')
+    assert.deepEqual(b.latest.abandonPoll.waiting, ['p2', 'p3'])
+
+    assert.equal((await emit(b, EVENTS.GAME_ABANDON_VOTE, { agree: true })).ok, true)
+    assert.equal(a.latest.started, true, 'p3 has not voted')
+    assert.equal((await emit(c, EVENTS.GAME_ABANDON_VOTE, { agree: true })).ok, true)
+
+    const result = await abandoned
+    assert.deepEqual([result.names, result.reason], [['P4'], 'vote'])
+    await waitFor(() => a.latest.started === false && c.latest.started === false)
+  })
+
+  test('one no keeps the game running and the declined vote can be dismissed', async () => {
+    const sockets = await Promise.all([client(), client(), client(), client()])
+    const [a, b, , d] = sockets
+    const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 4 })
+    for (const [i, s] of sockets.entries()) await emit(s, EVENTS.ROOM_JOIN, { roomId, name: `P${i + 1}` })
+    await readyUp(...sockets)
+    await waitFor(() => sockets.every(s => s.latest?.started))
+    d.disconnect()
+    await waitFor(() => a.latest.players.find(p => p.id === 'p4').connected === false)
+
+    await emit(a, EVENTS.GAME_ABANDON_PROPOSE, {})
+    await emit(b, EVENTS.GAME_ABANDON_VOTE, { agree: false })
+    await waitFor(() => a.latest.abandonPoll?.status === 'declined')
+    assert.equal(a.latest.abandonPoll.declinedBy, 'p2')
+    assert.equal(a.latest.started, true)
+
+    assert.equal((await emit(a, EVENTS.GAME_ABANDON_CANCEL, {})).ok, true)
+    await waitFor(() => a.latest.abandonPoll === null)
+  })
+
+  test('a lone connected player ends the game at once', async () => {
+    const a = await client()
+    const b = await client()
+    const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 2 })
+    await emit(a, EVENTS.ROOM_JOIN, { roomId, name: 'A' })
+    await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'B' })
+    await readyUp(a, b)
+    await waitFor(() => a.latest?.started && b.latest?.started)
+    b.disconnect()
+    await waitFor(() => a.latest.players.find(p => p.id === 'p2').connected === false)
+
+    await emit(a, EVENTS.GAME_ABANDON_PROPOSE, {})
+    await waitFor(() => a.latest.started === false)
+  })
+})

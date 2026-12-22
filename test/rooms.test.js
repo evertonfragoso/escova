@@ -460,3 +460,141 @@ describe('RoomManager', () => {
     })
   })
 })
+
+describe('Room forfeit and abandon vote', () => {
+  const started4 = seed => {
+    const room = new Room('r', 4, { rng: seeded(seed) })
+    ;['a', 'b', 'c', 'd'].forEach((n, i) => room.join(n, `s${i + 1}`))
+    return startRoom(room) // p1 A, p2 B, p3 A, p4 B
+  }
+
+  test('a forfeit ends the game for every seat and the other team wins', () => {
+    const room = started4(60)
+    room.forfeit('p2')
+    assert.equal(room.game.isOver, true)
+    assert.equal(room.stateFor('p1').winner, 'A')
+    assert.deepEqual(room.stateFor('p1').forfeit, { seatId: 'p2', team: 'B' })
+    assert.throws(() => room.forfeit('p1'), /Game is over/)
+    assert.equal(room.gameRecord('forfeited').status, 'forfeited')
+  })
+
+  test('a lobby has nothing to forfeit', () => {
+    const room = new Room('r', 2)
+    room.join('A', 's1')
+    assert.throws(() => room.forfeit('p1'), /not started/)
+  })
+
+  test('the vote needs an offline seat, and one vote at a time', () => {
+    const room = started4(61)
+    assert.throws(() => room.proposeAbandon('p1'), /Nobody is offline/)
+    room.detach('s4')
+    room.proposeAbandon('p1')
+    assert.throws(() => room.proposeAbandon('p2'), /already open/)
+  })
+
+  test('it passes only when every connected seat agrees', () => {
+    const room = started4(62)
+    room.detach('s4')
+    room.proposeAbandon('p1')
+    assert.equal(room.abandonPollPassed, false)
+    room.voteAbandon('p2', true)
+    assert.equal(room.abandonPollPassed, false)
+    assert.deepEqual(room.stateFor('p1').abandonPoll.waiting, ['p3'])
+    room.voteAbandon('p3', true)
+    assert.equal(room.abandonPollPassed, true)
+  })
+
+  test('one no declines the vote, and the others can dismiss it', () => {
+    const room = started4(63)
+    room.detach('s4')
+    room.proposeAbandon('p1')
+    room.voteAbandon('p2', false)
+    assert.equal(room.abandonPollPassed, false)
+    assert.deepEqual([room.abandonPoll.status, room.abandonPoll.declinedBy], ['declined', 'p2'])
+    assert.throws(() => room.voteAbandon('p3', true), /No vote is open/)
+    room.cancelAbandonPoll('p3')
+    assert.equal(room.abandonPoll, null)
+  })
+
+  test('only the proposer can withdraw a pending vote', () => {
+    const room = started4(64)
+    room.detach('s4')
+    room.proposeAbandon('p1')
+    assert.throws(() => room.cancelAbandonPoll('p2'), /proposer/)
+    room.cancelAbandonPoll('p1')
+    assert.equal(room.abandonPoll, null)
+  })
+
+  test('a seat that is offline cannot propose or vote', () => {
+    const room = started4(65)
+    room.detach('s4')
+    room.detach('s3')
+    assert.throws(() => room.proposeAbandon('p3'), /connected/)
+    room.proposeAbandon('p1')
+    assert.throws(() => room.voteAbandon('p3', true), /connected/)
+  })
+
+  test('the vote is dropped when everybody is back', () => {
+    const room = started4(66)
+    room.detach('s4')
+    room.proposeAbandon('p1')
+    room.reattach('p4', 's9')
+    room.prunePoll()
+    assert.equal(room.abandonPoll, null)
+  })
+})
+
+describe('RoomManager abandon vote', () => {
+  const setup = (rooms, count = 4) => {
+    const room = rooms.create(count)
+    for (let i = 1; i <= count; i++) room.join(`P${i}`, `s${i}`)
+    startRoom(room)
+    return room
+  }
+
+  test('a unanimous vote abandons a private game and keeps the others in the lobby', () => {
+    let dropped = null
+    const rooms = new RoomManager({ newId: () => 'v1', onAbandon: (_room, d) => { dropped = d } })
+    const room = setup(rooms)
+    room.detach('s4')
+    rooms.refresh(room)
+    rooms.proposeAbandon(room, 'p1')
+    rooms.voteAbandon(room, 'p2', true)
+    assert.equal(room.started, true, 'still waiting for p3')
+    rooms.voteAbandon(room, 'p3', true)
+    assert.equal(room.started, false)
+    assert.deepEqual(dropped.names, ['P4'])
+    assert.equal(dropped.reason, 'vote')
+    assert.deepEqual(room.players.map(p => p.id), ['p1', 'p2', 'p3'])
+  })
+
+  test('a declined vote keeps the game running', () => {
+    const rooms = new RoomManager({ newId: () => 'v2' })
+    const room = setup(rooms)
+    room.detach('s4')
+    rooms.proposeAbandon(room, 'p1')
+    rooms.voteAbandon(room, 'p2', false)
+    assert.equal(room.started, true)
+  })
+
+  test('the vote passes by itself when the last undecided seat drops', () => {
+    let abandoned = 0
+    const rooms = new RoomManager({ newId: () => 'v3', onAbandon: () => abandoned++ })
+    const room = setup(rooms)
+    room.detach('s4')
+    rooms.proposeAbandon(room, 'p1')
+    rooms.voteAbandon(room, 'p2', true)
+    room.detach('s3') // p3 never voted, and now is not connected
+    rooms.refresh(room)
+    assert.equal(abandoned, 1)
+    assert.equal(room.started, false)
+  })
+
+  test('a lone connected seat can end the game', () => {
+    const rooms = new RoomManager({ newId: () => 'v4' })
+    const room = setup(rooms, 2)
+    room.detach('s2')
+    rooms.proposeAbandon(room, 'p1')
+    assert.equal(room.started, false)
+  })
+})

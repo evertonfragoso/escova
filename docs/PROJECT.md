@@ -81,11 +81,13 @@ client/           Svelte + Vite app
     main.js           Mounts the app and imports the CSS
     App.svelte        Chooses lobby or board, and which end dialog shows
     components/
+      AbandonPoll.svelte      Offline seat notice and the vote to end the game
       AccountPanel.svelte     Sign in, register, sign out, open the history
       Board.svelte            The game screen: scores, seats, table, hand, actions, captured
       CardView.svelte         One card (a button when playable, a labelled image otherwise)
       DeckPicker.svelte       Select for the card art (French or Spanish)
       DeckPile.svelte         Visual deck pile with the count (visual only)
+      ForfeitDialog.svelte    Confirmation before giving up a game
       GameOver.svelte         Game-end dialog: totals, rematch, leave
       HistoryDialog.svelte    Past games and win/loss totals for the account
       Lobby.svelte            Create or join a room; waiting room
@@ -181,7 +183,7 @@ Ordered as the owner has asked, unless noted.
 1. **Game-over browser test.** Play a full game through the UI, including the rematch, the breakdown table, and leaving to the lobby. The server side is tested. The UI is not.
 2. **Captured-card browser check.** A real capture, then the captured-cards disclosure.
 3. **Deploy setup.** A Dockerfile or Procfile, and more settings in `server/config.js`. Behind a reverse proxy, `socket.handshake.address` is the proxy's address, so the login lockout would treat every player as one source. Decide how to read the real client address (for example `X-Forwarded-For`, trusted from the proxy only) before deploying.
-4. **Polish pass.** Round 1 done (felt table, seat cards, one action button, card flights, dialog and list motion, reduced-motion). Round 2 done (lobby redesign, slide-in menu with account and preferences, custom deck select, `Modal`). Round 3 done (one table: rim, felt, seats on the edge, house inset, hand tray; Board, Seat and DeckPile on Tailwind utilities). Round 4 done (captured cards fly to the capturer's pile). Still open, in this order: check on a real phone; rubber band and drag; sound. Separate task: leaving a game (forfeit, or a poll to abandon when someone is offline).
+4. **Polish pass.** Round 1 done (felt table, seat cards, one action button, card flights, dialog and list motion, reduced-motion). Round 2 done (lobby redesign, slide-in menu with account and preferences, custom deck select, `Modal`). Round 3 done (one table: rim, felt, seats on the edge, house inset, hand tray; Board, Seat and DeckPile on Tailwind utilities). Round 4 done (captured cards fly to the capturer's pile). Round 5 done (leaving a game: forfeit and vote to end, see RULES.md). Still open, in this order: check on a real phone; rubber band and drag; sound.
 5. **Brave run.** Run `test:e2e` with `CHROME_PATH=/usr/bin/brave-browser-stable` and record the result.
 6. **Bot players.** Add an option to place a Bot player to fill in an empty space.
 7. **Show selected cards.** Opponents can see player selected table cards before they submit a capture or discard.
@@ -194,7 +196,7 @@ Ordered as the owner has asked, unless noted.
 - One server process. Rooms cannot be shared across processes.
 - Accounts are optional. A guest's seat is held only by a token in the browser's localStorage. An account's seat can also be retaken by signing in.
 - The game-over dialog and rematch are covered only at server level and in unit tests.
-- Private rooms never time out. A seat that never comes back blocks the game until everyone leaves. The grace timer only removes rooms with nobody connected.
+- Private rooms never time out. A seat that never comes back blocks the game until the connected players vote to end it (see RULES.md#leaving-a-game) or everyone leaves. The grace timer only removes rooms with nobody connected.
 - Only finished games and public games abandoned by the turn timeout are recorded in history. An unfinished game removed by the grace timer is not recorded.
 - A player who comes back after their game ended is told only that it ended. The server cannot tell an abandoned game from a grace-removed room or a restart.
 - The pause budget is per stall, not per seat or player: a seat that reconnects and drops again gets a fresh budget.
