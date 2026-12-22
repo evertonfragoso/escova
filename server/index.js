@@ -61,7 +61,29 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
     io.to(room.id).emit(EVENTS.ROOM_ABANDONED, dropped)
   }
 
+  function playBotTurns (room) {
+    while (
+      room.started &&
+      !room.game.isOver &&
+      room.abandonPoll?.status !== 'pending' &&
+      room.seatOnTurn?.isBot
+    ) {
+      const bot = room.seatOnTurn
+      const move = bot.chooseMove(room.game.round.table)
+      const summary = room.play(bot.id, move.cardId, move.tableCardIds)
+
+      if (summary && room.game.isOver) recordGame(room.gameRecord('finished'))
+
+      rooms.watch(room)
+      broadcastState(room)
+
+      if (summary) io.to(room.id).emit(EVENTS.ROUND_OVER, summary)
+    }
+  }
+
   rooms.restore()
+
+  for (const room of rooms.rooms.values()) playBotTurns(room)
 
   // A database problem must never stop a game
   function recordGame (record) {
@@ -122,6 +144,7 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
     socket.join(room.id)
     rooms.refresh(room)
     broadcastState(room)
+    playBotTurns(room)
   }
 
   io.on('connection', socket => {
@@ -138,6 +161,7 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
       room.addBot(seatId, team, difficulty)
       rooms.refresh(room)
       broadcastState(room)
+      playBotTurns(room)
     }))
 
     socket.on(EVENTS.ROOM_BOT_REMOVE, handler(botRemoveSchema, ({ seatId: botSeatId }) => {
@@ -170,6 +194,7 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
       room.setReady(seatId, ready)
       rooms.refresh(room) // the last ready starts the game, which takes the room off the public list
       broadcastState(room)
+      playBotTurns(room)
     }))
 
     socket.on(EVENTS.ROOM_SWAP, handler(swapSchema, ({ seatId: withSeatId }) => {
@@ -203,6 +228,7 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
       room.requestRematch(seatId, swapPartners)
       rooms.watch(room)
       broadcastState(room)
+      playBotTurns(room)
       return { started: room.started }
     }))
 
@@ -225,6 +251,7 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
       rooms.watch(room)
       broadcastState(room)
       if (summary) io.to(room.id).emit(EVENTS.ROUND_OVER, summary)
+      playBotTurns(room)
       return {}
     }))
 
@@ -241,6 +268,7 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
       const { room, seatId } = session(socket)
       rooms.proposeAbandon(room, seatId)
       broadcastState(room)
+      playBotTurns(room)
     }))
 
     socket.on(EVENTS.GAME_ABANDON_VOTE, handler(abandonVoteSchema, ({ agree }) => {
@@ -253,6 +281,7 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
       const { room, seatId } = session(socket)
       room.cancelAbandonPoll(seatId)
       broadcastState(room)
+      playBotTurns(room)
     }))
 
     socket.on(EVENTS.GAME_PAUSE, handler(pauseSchema, ({ paused }) => {

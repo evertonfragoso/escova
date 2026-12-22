@@ -195,7 +195,7 @@ export default class RoomManager {
 
     // See docs/DECISIONS.md#room-cleanup
     if (room.isLobby) {
-      if (room.isEmpty) this.remove(room.id)
+      if (!room.players.some(player => !player.isBot)) this.remove(room.id)
       return
     }
 

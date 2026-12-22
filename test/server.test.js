@@ -304,6 +304,76 @@ describe('socket server', () => {
     const guest = await client()
     assert.equal((await emit(guest, EVENTS.ACCOUNT_PREFERENCES, { deckStyle: 'french' })).ok, false)
   })
+
+  test('a bot plays automatically after a human move', async () => {
+    const a = await client()
+    const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 2 })
+
+    await emit(a, EVENTS.ROOM_JOIN, { roomId, name: 'Ana' })
+    assert.equal(
+      (await emit(a, EVENTS.ROOM_BOT_ADD, { team: 'B', difficulty: 'easy' })).ok,
+      true
+    )
+
+    await emit(a, EVENTS.ROOM_READY, { ready: true })
+    await waitFor(() => a.latest?.started)
+
+    const hand = a.latest.round.players.find(p => p.id === 'p1').hand
+    assert.equal(a.latest.round.currentPlayerId, 'p1')
+
+    const result = await emit(a, EVENTS.GAME_PLAY, {
+      cardId: hand[0].id,
+      tableCardIds: []
+    })
+
+    assert.equal(result.ok, true)
+
+    await waitFor(() =>
+      a.latest.round.currentPlayerId === 'p1' &&
+      a.latest.round.players.find(p => p.id === 'p2').handSize === 2
+    )
+  })
+
+  test('a bot waits for an abandonment poll to finish', async () => {
+    const [a, b, c] = await Promise.all([client(), client(), client()])
+    const { roomId } = await emit(a, EVENTS.ROOM_CREATE, { capacity: 4 })
+
+    await emit(a, EVENTS.ROOM_JOIN, { roomId, name: 'Ana' })
+    await emit(a, EVENTS.ROOM_BOT_ADD, { team: 'B', difficulty: 'easy' })
+    await emit(b, EVENTS.ROOM_JOIN, { roomId, name: 'Bruno' })
+    await emit(c, EVENTS.ROOM_JOIN, { roomId, name: 'Caio' })
+
+    await readyUp(a, b, c)
+    await waitFor(() => a.latest?.started)
+
+    c.disconnect()
+    await waitFor(() => a.latest.players.find(p => p.id === 'p4').connected === false)
+
+    assert.equal((await emit(a, EVENTS.GAME_ABANDON_PROPOSE, {})).ok, true)
+    assert.deepEqual(a.latest.abandonPoll.waiting, ['p3'])
+
+    const hand = a.latest.round.players.find(p => p.id === 'p1').hand
+
+    assert.equal((await emit(a, EVENTS.GAME_PLAY, {
+      cardId: hand[0].id,
+      tableCardIds: []
+    })).ok, true)
+
+    await waitFor(() => a.latest.round.currentPlayerId === 'p2')
+
+    assert.equal(
+      a.latest.round.players.find(p => p.id === 'p2').handSize,
+      3,
+      'bot must wait while the poll is pending'
+    )
+
+    assert.equal((await emit(a, EVENTS.GAME_ABANDON_CANCEL, {})).ok, true)
+
+    await waitFor(() =>
+      a.latest.round.currentPlayerId === 'p3' &&
+      a.latest.round.players.find(p => p.id === 'p2').handSize === 2
+    )
+  })
 })
 
 describe('leaving a game', () => {

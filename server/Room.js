@@ -88,7 +88,7 @@ export default class Room {
     return this.isPublic && this.started && !this.game.isOver && !this.isConnected(this.seatOnTurn.id)
   }
 
-  isConnected (seatId) { return this.sockets.has(seatId) }
+  isConnected (seatId) { return Boolean(this._find(seatId)?.isBot || this.sockets.has(seatId)) }
   teamSize (team) { return this.players.filter(p => p.team === team).length }
   hasRoomIn (team) { return this.teamSize(team) < this.teamCapacity }
   socketIdOf (seatId) { return this.sockets.get(seatId) }
@@ -127,6 +127,7 @@ export default class Room {
     const dropped = this.disconnectedSeats
     dropped.forEach(p => this.removePlayer(p.id))
     this.players.forEach(p => p.reset())
+    this.ready = new Set(this.players.filter(p => p.isBot).map(p => p.id))
     this.game = null
     this.rematchVotes = new Map()
     this.abandonPoll = null
@@ -144,9 +145,9 @@ export default class Room {
   // Connected seats vote to end a game that an offline seat is holding up. Every connected seat must agree.
   // See docs/RULES.md#leaving-a-game
   proposeAbandon (seatId) {
-    this._seated(seatId)
+    const player = this._seated(seatId)
     if (!this.canAbandon) throw new Error('Nobody is offline')
-    if (!this.isConnected(seatId)) throw new Error('Only a connected seat can propose')
+    if (player.isBot || !this.isConnected(seatId)) throw new Error('Only a connected human seat can propose')
     if (this.abandonPoll?.status === 'pending') throw new Error('A vote is already open')
     this.abandonPoll = { by: seatId, status: 'pending', declinedBy: null, votes: new Map([[seatId, true]]) }
   }
@@ -154,8 +155,8 @@ export default class Room {
   voteAbandon (seatId, agree) {
     const poll = this.abandonPoll
     if (poll?.status !== 'pending') throw new Error('No vote is open')
-    this._seated(seatId)
-    if (!this.isConnected(seatId)) throw new Error('Only a connected seat can vote')
+    const player = this._seated(seatId)
+    if (player.isBot || !this.isConnected(seatId)) throw new Error('Only a connected human seat can vote')
     if (agree) poll.votes.set(seatId, true)
     else Object.assign(poll, { status: 'declined', declinedBy: seatId })
   }
@@ -176,14 +177,14 @@ export default class Room {
   get abandonPollPassed () {
     const poll = this.abandonPoll
     if (poll?.status !== 'pending') return false
-    const connected = this.players.filter(p => this.isConnected(p.id))
+    const connected = this.players.filter(p => !p.isBot && this.isConnected(p.id))
     return connected.length > 0 && connected.every(p => poll.votes.has(p.id))
   }
 
   _abandonPollView () {
     const poll = this.abandonPoll
     if (!poll) return null
-    const connected = this.players.filter(p => this.isConnected(p.id)).map(p => p.id)
+    const connected = this.players.filter(p => !p.isBot && this.isConnected(p.id)).map(p => p.id)
     return {
       by: poll.by,
       status: poll.status,
@@ -443,6 +444,7 @@ export default class Room {
     if (!this.players.some(p => p.id === seatId)) throw new Error('Not seated in this room')
 
     this.rematchVotes.set(seatId, swapPartners)
+    for (const bot of this.players.filter(p => p.isBot)) this.rematchVotes.set(bot.id, swapPartners)
     const everyoneVoted = this.players.length === this.capacity &&
       this.players.every(p => this.rematchVotes.has(p.id))
     if (everyoneVoted) {

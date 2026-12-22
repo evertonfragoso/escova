@@ -90,6 +90,51 @@ describe('Room bots', () => {
 
     assert.throws(() => room.requestSwap(bot.id, 'p1'))
   })
+
+  test('bots do not trigger disconnect handling on their turns', () => {
+    const room = new Room('r', 2, { visibility: 'public' })
+    room.join('Ana', 's1')
+    room.addBot('p1', 'B', 'easy')
+    room.setReady('p1', true)
+
+    room.play('p1', room.players[0].hand[0].id)
+    room.detach('s1')
+
+    assert.equal(room.seatOnTurn.isBot, true)
+    assert.equal(room.isStalled, false)
+    assert.deepEqual(room.disconnectedSeats.map(p => p.id), ['p1'])
+  })
+
+  test('bots do not need to vote in abandonment polls', () => {
+    const room = new Room('r', 4)
+    room.join('Ana', 's1')
+    room.join('Bruno', 's2')
+    room.addBot('p1', 'A', 'easy')
+    room.addBot('p1', 'B', 'normal')
+
+    room.setReady('p1', true)
+    room.setReady('p2', true)
+    room.detach('s2')
+
+    room.proposeAbandon('p1')
+
+    assert.equal(room.abandonPollPassed, true)
+    assert.deepEqual(room.stateFor('p1').abandonPoll.agreed, ['p1'])
+    assert.deepEqual(room.stateFor('p1').abandonPoll.waiting, [])
+  })
+
+  test('bots automatically vote in rematches', () => {
+    const room = new Room('r', 2)
+    room.join('Ana', 's1')
+    room.addBot('p1', 'B', 'easy')
+    room.setReady('p1', true)
+
+    room.forfeit('p1')
+    room.requestRematch('p1', false)
+
+    assert.equal(room.started, true)
+    assert.equal(room.game.isOver, false)
+  })
 })
 
 describe('Room swap request restrictions', () => {
