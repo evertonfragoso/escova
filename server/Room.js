@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import Game from '../shared/engine/Game.js'
 import Player from '../shared/engine/Player.js'
 import {
+  BOT_DIFFICULTIES,
   MAX_TARGET_SCORE,
   MIN_TARGET_SCORE,
   PLAYER_COUNTS,
@@ -10,6 +11,14 @@ import {
   VISIBILITY,
   VISIBILITIES
 } from '../shared/constants.js'
+
+const BOT_NAMES = [
+  'Ana', 'Beatriz', 'Bruno', 'Caio', 'Clara',
+  'Daniel', 'Diana', 'Eduardo', 'Elisa', 'Felipe',
+  'Gabriel', 'Helena', 'Igor', 'Isabel', 'Joana',
+  'Lucas', 'Luisa', 'Marco', 'Mariana', 'Miguel',
+  'Nina', 'Pedro', 'Rafael', 'Sofia', 'Tiago'
+]
 
 export default class Room {
   constructor (id, capacity, { rng = Math.random, targetScore = TARGET_SCORE, visibility = VISIBILITY.PRIVATE } = {}) {
@@ -23,6 +32,7 @@ export default class Room {
     this.capacity = capacity
     this.rng = rng
     this.players = []
+    this.creatorSeatId = null
     this.game = null
     this.nextSeat = 1
     this.accountIds = new Map() // seat id -> account id, for seats held by a signed-in player
@@ -42,6 +52,7 @@ export default class Room {
     room.nextSeat = data.nextSeat
     room.game = Game.restore(data.game, rng)
     room.players = room.game.players
+    room.creatorSeatId = data.creatorSeatId ?? room.players.find(p => !p.isBot)?.id ?? null
     room.tokens = new Map(data.tokens)
     room.accountIds = new Map(data.accountIds)
     room.rematchVotes = new Map(data.rematchVotes)
@@ -76,7 +87,7 @@ export default class Room {
       capacity: this.capacity,
       targetScore: this.targetScore,
       players: this.players.length,
-      host: this.players[0].name
+      host: this._find(this.creatorSeatId)?.name ?? this.players[0].name
     }
   }
 
@@ -89,6 +100,7 @@ export default class Room {
       targetScore: this.targetScore,
       visibility: this.visibility,
       nextSeat: this.nextSeat,
+      creatorSeatId: this.creatorSeatId,
       tokens: [...this.tokens],
       accountIds: [...this.accountIds],
       rematchVotes: [...this.rematchVotes],
@@ -117,10 +129,49 @@ export default class Room {
     const seatId = `p${this.nextSeat++}`
     const token = randomUUID()
     this.players.push(new Player(seatId, name, this._emptierTeam()))
+    this.creatorSeatId ??= seatId
     this.tokens.set(token, seatId)
     this.sockets.set(seatId, socketId)
     if (accountId !== null) this.accountIds.set(seatId, accountId)
     return { seatId, token }
+  }
+
+  // Lobby: only the room creator can add bots.
+  addBot (creatorSeatId, team, difficulty) {
+    this._assertLobby()
+    this._assertCreator(creatorSeatId)
+    if (!TEAMS.includes(team)) throw new Error('Invalid team')
+    if (!BOT_DIFFICULTIES.includes(difficulty)) throw new Error('Invalid bot difficulty')
+    if (this.isFull) throw new Error('Room is full')
+    if (!this.hasRoomIn(team)) throw new Error('Team is full')
+
+    const usedNames = new Set(this.players.map(player => player.name))
+    const availableNames = BOT_NAMES.filter(name => !usedNames.has(`${name} (Bot)`))
+    const names = availableNames.length ? availableNames : BOT_NAMES
+    const name = `${names[Math.floor(this.rng() * names.length)]} (Bot)`
+    const seatId = `p${this.nextSeat++}`
+
+    this.players.push(new Player(seatId, name, team, { isBot: true, difficulty }))
+    this.ready.add(seatId)
+    this._startIfReady()
+    return seatId
+  }
+
+  // Lobby: only the room creator can remove bots.
+  removeBot (creatorSeatId, botSeatId) {
+    this._assertLobby()
+    this._assertCreator(creatorSeatId)
+    const bot = this._seated(botSeatId)
+    if (!bot.isBot) throw new Error('Seat is not a bot')
+    this.removePlayer(botSeatId)
+  }
+
+  _assertCreator (seatId) {
+    if (seatId !== this.creatorSeatId) throw new Error('Only the room creator can manage bots')
+  }
+
+  _startIfReady () {
+    if (this.isFull && this.players.every(player => this.ready.has(player.id))) this._start()
   }
 
   seatOfAccount (accountId) {
@@ -147,7 +198,7 @@ export default class Room {
     this._seated(seatId)
     if (ready) this.ready.add(seatId)
     else this.ready.delete(seatId)
-    if (this.isFull && this.players.every(p => this.ready.has(p.id))) this._start()
+    this._startIfReady()
   }
 
   // Lobby: ask an opponent to trade teams. They answer with respondToSwap. See docs/RULES.md#players-and-teams
@@ -155,8 +206,18 @@ export default class Room {
     this._assertLobby()
     const asker = this._seated(seatId)
     const target = this._seated(withSeatId)
+    if (asker.isBot) throw new Error('Bots cannot request swaps')
     if (asker.team === target.team) throw new Error('Can only swap with an opponent')
+    if (this._swapViewFor(seatId).incoming.length) throw new Error('Cannot request a swap while you have an incoming request')
+    if (this.swaps.get(seatId)?.status === 'pending') throw new Error('You already have a pending swap request')
+    if ([...this.swaps.values()].some(request => request.to === withSeatId && request.status === 'pending')) {
+      throw new Error('That player already has a pending swap request')
+    }
 
+    if (target.isBot) {
+      this._swapTeams(seatId, withSeatId)
+      return
+    }
     this.swaps.set(seatId, { to: withSeatId, status: 'pending' })
   }
 
@@ -283,6 +344,9 @@ export default class Room {
     this.ready.delete(seatId)
     this.swaps.delete(seatId)
     this.accountIds.delete(seatId)
+    if (this.creatorSeatId === seatId) {
+      this.creatorSeatId = this.players.find(player => !player.isBot)?.id ?? null
+    }
     this._pruneSwaps()
   }
 
@@ -347,7 +411,7 @@ export default class Room {
       capacity: this.capacity,
       players: this.players.map(p => ({
         ...p.toPublicJSON(),
-        connected: this.isConnected(p.id),
+        connected: p.isBot || this.isConnected(p.id),
         ready: this.ready.has(p.id)
       })),
       roomId: this.id,

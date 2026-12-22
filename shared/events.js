@@ -9,6 +9,8 @@ export const EVENTS = Object.freeze({
   GAME_PAUSE: 'game:pause',
   GAME_PLAY: 'game:play',
   ROOM_ABANDONED: 'room:abandoned',
+  ROOM_BOT_ADD: 'room:bot-add',
+  ROOM_BOT_REMOVE: 'room:bot-remove',
   ROOM_CREATE: 'room:create',
   ROOM_JOIN: 'room:join',
   ROOM_LEAVE: 'room:leave',

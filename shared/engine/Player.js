@@ -1,18 +1,23 @@
 import Card from './Card.js'
 
 export default class Player {
-  constructor (id, name, team = null) {
+  constructor (id, name, team = null, { isBot = false, difficulty = null } = {}) {
     if (!id) throw new Error('Player id is required')
     this.id = id
     this.name = name
     this.team = team
+    this.isBot = isBot
+    this.difficulty = isBot ? difficulty : null
     this.hand = []
     this.captured = []
     this.escovas = 0
   }
 
   static restore (data) {
-    const player = new Player(data.id, data.name, data.team)
+    const player = new Player(data.id, data.name, data.team, {
+      isBot: data.isBot ?? false,
+      difficulty: data.difficulty ?? null
+    })
     player.hand = data.hand.map(Card.restore)
     player.captured = data.captured.map(Card.restore)
     player.escovas = data.escovas
@@ -24,6 +29,8 @@ export default class Player {
       id: this.id,
       name: this.name,
       team: this.team,
+      isBot: this.isBot,
+      difficulty: this.difficulty,
       hand: this.hand.map(card => card.toJSON()),
       captured: this.captured.map(card => card.toJSON()),
       escovas: this.escovas
@@ -53,6 +60,8 @@ export default class Player {
       id: this.id,
       name: this.name,
       team: this.team,
+      isBot: this.isBot,
+      difficulty: this.difficulty,
       handSize: this.hand.length,
       capturedCount: this.captured.length,
       // See docs/RULES.md#visibility

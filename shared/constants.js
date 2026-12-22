@@ -3,6 +3,7 @@
 // Players and teams
 export const PLAYER_COUNTS = Object.freeze([2, 4])
 export const TEAMS = Object.freeze(['A', 'B'])
+export const BOT_DIFFICULTIES = Object.freeze(['easy', 'normal', 'hard'])
 
 // Disconnects: the countdown banner shows when this much time is left. See docs/RULES.md#disconnects
 export const STALL_WARNING_MS = 15_000

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  BOT_DIFFICULTIES,
   DECK_SIZE,
   DECK_STYLES,
   MAX_TARGET_SCORE,
@@ -65,3 +66,6 @@ export const rematchSchema = z.object({ swapPartners: z.boolean() })
 export const swapSchema = z.object({ seatId: z.string().min(1) })
 export const swapReplySchema = z.object({ seatId: z.string().min(1), accept: z.boolean() })
 export const teamSchema = z.object({ team: z.enum(TEAMS) })
+
+export const botAddSchema = z.object({ team: z.enum(TEAMS), difficulty: z.enum(BOT_DIFFICULTIES) })
+export const botRemoveSchema = z.object({ seatId: z.string().min(1) })

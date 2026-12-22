@@ -10,6 +10,8 @@ import RoomStore from './RoomStore.js'
 import { config } from './config.js'
 import {
   EVENTS,
+  botAddSchema,
+  botRemoveSchema,
   createRoomSchema,
   credentialsSchema,
   joinRoomSchema,
@@ -128,6 +130,20 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
     socket.on(EVENTS.ROOM_CREATE, handler(createRoomSchema, ({ capacity, targetScore, visibility }) => {
       const room = rooms.create(capacity, { targetScore, visibility })
       return { roomId: room.id }
+    }))
+
+    socket.on(EVENTS.ROOM_BOT_ADD, handler(botAddSchema, ({ team, difficulty }) => {
+      const { room, seatId } = session(socket)
+      room.addBot(seatId, team, difficulty)
+      rooms.refresh(room)
+      broadcastState(room)
+    }))
+
+    socket.on(EVENTS.ROOM_BOT_REMOVE, handler(botRemoveSchema, ({ seatId: botSeatId }) => {
+      const { room, seatId } = session(socket)
+      room.removeBot(seatId, botSeatId)
+      rooms.refresh(room)
+      broadcastState(room)
     }))
 
     socket.on(EVENTS.ROOM_JOIN, handler(joinRoomSchema, ({ roomId, name }) => {
