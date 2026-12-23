@@ -2,11 +2,19 @@
   import { EVENTS } from '../../../shared/events.js'
   import { BOT_DIFFICULTIES, TEAMS } from '../../../shared/constants.js'
   import { request } from '../lib/connection.js'
+  import Select from './Select.svelte'
 
   let { view } = $props()
 
   let error = $state('')
-  let difficulty = $state('normal')
+  let difficulties = $state({})
+
+  const DIFFICULTY_LABELS = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil' }
+  const difficultyOptions = BOT_DIFFICULTIES.map(level => ({ value: level, label: DIFFICULTY_LABELS[level] }))
+
+  const slotKey = (team, i) => `${team}-${i}`
+  const difficultyFor = (team, i) => difficulties[slotKey(team, i)] ?? 'normal'
+  const setDifficulty = (team, i, level) => { difficulties[slotKey(team, i)] = level }
 
   const slots = $derived(view.capacity / 2)
   const me = $derived(view.players.find(p => p.id === view.you))
@@ -20,7 +28,7 @@
     error = res.ok ? '' : res.error
   }
 
-  async function addBot (team) { await send(EVENTS.ROOM_BOT_ADD, { team, difficulty }) }
+  async function addBot (team, i) { await send(EVENTS.ROOM_BOT_ADD, { team, difficulty: difficultyFor(team, i) }) }
   async function removeBot (seatId) { await send(EVENTS.ROOM_BOT_REMOVE, { seatId }) }
 
   async function setReady (box) {
@@ -71,16 +79,16 @@
             Vaga livre
             {#if isCreator}
               <label class="sr-only" for="bot-difficulty-{team}-{i}">Dificuldade do bot</label>
-              <select
-                id="bot-difficulty-{team}-{i}"
-                class="rounded-lg border border-stone-300 bg-white px-2 py-1 text-sm text-stone-900"
-                bind:value={difficulty}
-              >
-                {#each BOT_DIFFICULTIES as level (level)}
-                  <option value={level}>{level === 'easy' ? 'Fácil' : level === 'normal' ? 'Normal' : 'Difícil'}</option>
-                {/each}
-              </select>
-              <button type="button" class="btn" onclick={() => addBot(team)}>Adicionar bot</button>
+              <div class="w-32 text-stone-900">
+                <Select
+                  label="Dificuldade"
+                  srOnlyLabel
+                  options={difficultyOptions}
+                  value={difficultyFor(team, i)}
+                  onchange={level => setDifficulty(team, i, level)}
+                />
+              </div>
+              <button type="button" class="btn" onclick={() => addBot(team, i)}>Adicionar bot</button>
             {:else if me.team !== team && i === 0}
               <button type="button" class="btn" onclick={() => send(EVENTS.ROOM_TEAM, { team })}>Entrar na equipe</button>
             {/if}

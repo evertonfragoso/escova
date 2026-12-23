@@ -1,7 +1,7 @@
 <script>
   // A listbox dropdown (the "select-only combobox" pattern): the native <select> cannot be styled or animated.
   // Opens in 250 ms from scale 0.95 and closes faster, rows stagger in. See docs/DECISIONS.md#motion-follows-a-fixed-rulebook
-  let { label, options, value, onchange } = $props()
+  let { label, options, value, onchange, srOnlyLabel } = $props()
 
   const id = $props.id()
 
@@ -53,9 +53,10 @@
 <svelte:window onclick={e => { if (open && !root.contains(e.target)) open = false }} />
 
 <div class="relative flex flex-col gap-1" bind:this={root}>
-  <span id="{id}-label" class="text-sm font-medium">{label}</span>
+  <label id="{id}-label" for="{id}-select" class="text-sm font-medium {srOnlyLabel ? 'sr-only' : ''}">{label}</label>
 
   <button
+    id="{id}-select"
     type="button"
     role="combobox"
     bind:this={button}
