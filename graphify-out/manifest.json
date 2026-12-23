@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "client/src/styles/app.css": {
-    "mtime": 1797813468.8079631,
-    "seen": 1797816524.3306963,
-    "ast_hash": "f460c9de28bad3146ea51634419c962f",
+    "mtime": 1798019358.0579028,
+    "seen": 1798020085.7241442,
+    "ast_hash": "36726973cc547180698f109e4bbcd17e",
     "semantic_hash": ""
   },
   "eslint.config.mjs": {
@@ -282,21 +282,21 @@
     "semantic_hash": ""
   },
   "docs/DECISIONS.md": {
-    "mtime": 1797938245.0167158,
-    "seen": 1797939641.577946,
-    "ast_hash": "8447adb374448fb635eec80866dc313f",
+    "mtime": 1798003299.5287998,
+    "seen": 1798020085.7242172,
+    "ast_hash": "500aa85d3a85ee013a0b8f93f83638c0",
     "semantic_hash": ""
   },
   "docs/PROJECT.md": {
-    "mtime": 1797938245.0172296,
-    "seen": 1797939641.5779471,
-    "ast_hash": "c0a952a010622d0ffb88e300ca08f0c6",
+    "mtime": 1798003299.5289803,
+    "seen": 1798020085.7242184,
+    "ast_hash": "74db2ac627abef5cc512041650fd39c4",
     "semantic_hash": ""
   },
   "docs/RULES.md": {
-    "mtime": 1797938245.017542,
-    "seen": 1797939641.5779483,
-    "ast_hash": "0ba4de6ca325bdd6aeedaa72ac269ae9",
+    "mtime": 1798003299.529143,
+    "seen": 1798020085.7242196,
+    "ast_hash": "05479f4b5fd521947ba933d174748ae3",
     "semantic_hash": ""
   },
   "client/public/favicon.svg": {
@@ -498,21 +498,21 @@
     "semantic_hash": ""
   },
   "server/bots/EasyBot.js": {
-    "mtime": 1797934039.6779168,
-    "seen": 1797939641.5778604,
-    "ast_hash": "fd6e9ce8d41feb1a17f3b53229f8d8c2",
+    "mtime": 1798019946.9948494,
+    "seen": 1798020085.7241592,
+    "ast_hash": "345113d110c5bd72be8463afb3683168",
     "semantic_hash": ""
   },
   "server/bots/HardBot.js": {
-    "mtime": 1797937282.954145,
-    "seen": 1797939641.5778615,
-    "ast_hash": "fff86750db9a255383514b3f43544e3e",
+    "mtime": 1798019946.9950428,
+    "seen": 1798020085.7241604,
+    "ast_hash": "173157d369dce4e07e5fd1d691f27449",
     "semantic_hash": ""
   },
   "server/bots/NormalBot.js": {
-    "mtime": 1797937243.9260333,
-    "seen": 1797939641.577863,
-    "ast_hash": "02ca76937ba5b54950e27e7d7fe92c7d",
+    "mtime": 1798019946.9951742,
+    "seen": 1798020085.7241619,
+    "ast_hash": "4b7305fd3e962707cdb6d191136ddb30",
     "semantic_hash": ""
   },
   "server/bots/createBot.js": {
@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "test/bots-ai.test.js": {
-    "mtime": 1797937535.2226768,
-    "seen": 1797939641.577914,
-    "ast_hash": "4dc4696f762de295cede3d952d108ddd",
+    "mtime": 1798019969.9235678,
+    "seen": 1798020085.724185,
+    "ast_hash": "75ab1db1907c43eb8a8aea049d517efb",
     "semantic_hash": ""
   },
   "test/bots.test.js": {
