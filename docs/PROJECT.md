@@ -32,9 +32,9 @@ Available to players today, all reachable from the UI:
 - Optional accounts with game history, and a French or Spanish card deck.
 - A running game survives a server restart.
 
-Not built yet: open items 6 to 9 below (bots, selected cards visible to opponents, DB viewer, split deploy).
+Bot players are built (see RULES.md#bots). Not built yet: selected cards visible to opponents, DB viewer, split deploy (open items below).
 
-Verified on 2026-12-17 (branch `overhaul`, commit `02edcc1`): `npm run lint` is clean and `npm test` runs 173 tests, of which 170 pass and 3 browser tests are skipped because `CHROME_PATH` was not set. The browser tests were not re-run in that check. Earlier, a full game was played by hand in the browser; that was not repeated.
+Verified on 2026-12-23 (branch `overhaul`, commit `76c263c`): `npm run lint` is clean and `npm test` runs 216 tests, of which 211 pass and 5 browser tests are skipped because `CHROME_PATH` was not set. With a Chromium binary, `npm run test:e2e` passes 5 of 5.
 
 ## Stack
 
@@ -70,8 +70,14 @@ server/           Socket server. Node only.
   Accounts.js       Accounts, sessions, preferences and game history (SQLite)
   Database.js       SQLite connection and numbered schema migrations
   RoomStore.js      Saves running games so they survive a restart
-  Room.js           One room: seats, tokens, sockets, game, rematch, leave
+  Room.js           One room: seats, tokens, sockets, game, rematch, leave, bots, forfeit and the vote to end
   RoomManager.js    Creates, finds and removes rooms; cleanup timers
+  bots/             Bot players
+    Bot.js            Base class: a Player that lists its legal moves
+    EasyBot.js        Random legal move
+    NormalBot.js      Scores captures (diamonds, sete belo, primeira, escova)
+    HardBot.js        Normal, minus what it leaves for the next player
+    createBot.js      Difficulty name to class
   StallClock.js     Countdown for a seat holding a public game up. Pausable, with a capped pause budget
 
 client/           Svelte + Vite app
@@ -185,10 +191,21 @@ Ordered as the owner has asked, unless noted.
 3. **Deploy setup.** A Dockerfile or Procfile, and more settings in `server/config.js`. Behind a reverse proxy, `socket.handshake.address` is the proxy's address, so the login lockout would treat every player as one source. Decide how to read the real client address (for example `X-Forwarded-For`, trusted from the proxy only) before deploying.
 4. **Polish pass.** Round 1 done (felt table, seat cards, one action button, card flights, dialog and list motion, reduced-motion). Round 2 done (lobby redesign, slide-in menu with account and preferences, custom deck select, `Modal`). Round 3 done (one table: rim, felt, seats on the edge, house inset, hand tray; Board, Seat and DeckPile on Tailwind utilities). Round 4 done (captured cards fly to the capturer's pile). Round 5 done (leaving a game: forfeit and vote to end, see RULES.md). Still open, in this order: check on a real phone; rubber band and drag; sound.
 5. **Brave run.** Run `test:e2e` with `CHROME_PATH=/usr/bin/brave-browser-stable` and record the result.
-6. **Bot players.** Add an option to place a Bot player to fill in an empty space.
+6. **Bot players.** Done (see RULES.md#bots). Follow-ups from the review of 2026-12-23 are in the list below.
 7. **Show selected cards.** Opponents can see player selected table cards before they submit a capture or discard.
 8. **DB viewer.** Add a DB viewer endpoint to see tables contents, with a token authentication: server console shows a password token/hash to be used in browser in order the see DB
 9. **Deploy back and front end separately**: Add steps to deploy the frontend to GH pages and also the backend to the chosen service (to be determined)
+
+## Queued from the review of 2026-12-23
+
+In this order, one at a time:
+
+1. **Table cards sometimes unselectable.** Suspected cause: a card on its way out is made `inert` and keeps it when the same card id is dealt again before the exit animation ends. Reproduce first, then fix.
+2. **Bot picker.** Every difficulty select in the lobby shares one value, so changing one changes all. Keep the choice per slot, and use the styled `Select` instead of the native one.
+3. **Seat chips overlap the table edge.** The side seats are wider than their column by about 10px.
+4. **Bot pacing.** Bots play all their turns at once, so players cannot follow them. Move bot turns to a scheduler with a delay. This also removes the pause after a declined vote, where bots only resume once the notice is dismissed.
+5. **The next round waits for the round dialog.** The next round starts at once, so players who close the dialog first can act before the others. Start it when every human has closed the dialog.
+6. **Bot discards.** Normal and Hard discard a random card, so they give away the sete belo about half the time when they hold it with a low card. Add a discard penalty by card value.
 
 ## Known limits
 

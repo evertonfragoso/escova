@@ -89,6 +89,20 @@ Team points are split among the players of the team, so the players add up to th
 - The game starts when the room is full and every player has checked ready. Changing team or swapping clears the ready flag of the players who moved.
 - A room is public or private, chosen when it is created (default private). A public room is listed while it is an open lobby, and a private room is joined only with its code. A player can leave a lobby. A room with no players is removed at once, and a room nobody joins within `UNJOINED_ROOM_MS` (default 1 minute) is removed too.
 
+## Bots
+
+- The room creator can fill an empty slot of the waiting lobby with a bot, choosing its team and difficulty (easy, normal or hard), and can remove it again. Nobody else manages bots. Bots only exist in a lobby, and a room with only bots in it is removed.
+- A bot takes a seat like any player and counts toward the room size. It is always ready, so the game starts when the room is full and every human is ready.
+- A bot gets a random name from a fixed list, followed by `(Bot)`. Its hand is private like any other.
+- A human can swap teams with a bot at once, without an answer. A bot never asks for a swap.
+- A bot plays on the server when its turn comes, from its own hand and the cards on the table, like a human would. It never sees another hand or the deck.
+- A bot is never offline: it never stalls a game, it is not asked to vote to end a game, and a game waits for no bot. While a vote to end the game is open, bots do not play.
+- After a game, bots repeat the last human rematch vote, so a partner swap still needs every human to agree.
+- Games with bots are recorded in the history like any other game. Bots appear as guests with no account.
+- **Easy** plays a random legal move, a discard included, so it often ignores a capture.
+- **Normal** always takes the best capture it has and only discards when it cannot capture. It scores a capture by card count, diamonds, the sete belo, the primeira and an escova (weights in DECISIONS.md). A discard is a random card.
+- **Hard** plays like normal, then subtracts a penalty for what the table lets the next player capture after its move. It does not weigh which card it discards.
+
 ## Disconnects
 
 - A player who disconnects during a game keeps their seat and hand. The game waits for them, and they can come back with their saved token.

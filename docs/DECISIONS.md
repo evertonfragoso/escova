@@ -146,6 +146,16 @@ The owner's UI/UX rules apply where the case comes up, not everywhere. What was 
 
 A forfeit is one seat's own decision, so it ends the game at once with a winner. The vote to end is for a game that an offline seat is holding up, so it has no winner and reuses the abandon path the turn timeout already had (`Room.abandon`, now allowed whenever a seat is offline). The vote lives in `Room` and is not saved: after a restart every seat is offline and the poll would be stale anyway. `RoomManager` re-checks the vote on every `refresh` (connect, disconnect, leave), so a vote that becomes unanimous because an undecided seat dropped completes by itself. The socket payload `ROOM_ABANDONED` carries a `reason` (`timeout` or `vote`) so the notice can say which.
 
+## Bots are seats that play on the server
+
+A bot is a `Player` subclass (`server/bots/Bot.js`) that sits in `room.players` like a human, so the engine, the views and the scoring need no special case. It only differs in `isBot` and `difficulty`, which the public view shows, and in having no socket and no token: `Room.isConnected` answers true for it, which keeps it out of the stall timer and the vote to end the game.
+
+The strategy is the class: `EasyBot`, `NormalBot` and `HardBot` implement `chooseMove(table)`. `Bot.legalMoves` lists every move the engine accepts, so a bot cannot send an illegal one. The random source is injectable, so tests are repeatable. `createBot` maps a difficulty to its class, and `Room.restore` rebuilds bots with it.
+
+Bots play on the server, never in a browser: the server is the authority and a client would have to be trusted with the bot's hand. `playBotTurns` in `server/index.js` runs after every event that can pass the turn to a bot, and stops while a vote to end the game is open.
+
+Normal scores a capture as: 0.5 per card, plus 5 per diamond, plus 0.1 times the primeira value of each card, plus 8 for an escova, plus 100 when it takes the sete belo. A discard scores 0. Hard subtracts 2 times the number of card values that could capture from the table left after its move.
+
 ## Tests
 
 - Unit tests run on Node's test runner and need no browser.
