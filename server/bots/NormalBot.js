@@ -2,15 +2,24 @@ import Bot from './Bot.js'
 import { PRIMEIRA_VALUE, SUIT } from '../../shared/constants.js'
 
 export default class NormalBot extends Bot {
+  discardScore (card) {
+    let score = -PRIMEIRA_VALUE[card.rank] * 0.15
+    if (card.isSeteBelo()) score -= 40
+    if (card.suit === SUIT.DIAMONDS) score -= 6
+    return score
+  }
+
   evaluateMove (move, table) {
-    if (move.tableCardIds.length === 0) return 0
+    const played = this.hand.find(card => card.id === move.cardId)
+    if (move.tableCardIds.length === 0) return this.discardScore(played)
 
     const captured = [
-      this.hand.find(card => card.id === move.cardId),
+      played,
       ...table.filter(card => move.tableCardIds.includes(card.id))
     ]
 
-    let score = captured.length * 0.5
+    // Slightly greedy for big piles and flashy escovas.
+    let score = captured.length * 0.7
 
     if (captured.some(card => card.isSeteBelo())) score += 100
 
@@ -21,7 +30,7 @@ export default class NormalBot extends Bot {
       0
     )
 
-    if (move.tableCardIds.length === table.length) score += 8
+    if (move.tableCardIds.length === table.length) score += 18
 
     return score
   }
@@ -30,7 +39,8 @@ export default class NormalBot extends Bot {
     const moves = this.legalMoves(table)
     const scored = moves.map(move => ({
       move,
-      score: this.evaluateMove(move, table)
+      // Tiny random noise keeps medium feeling human and a bit playful.
+      score: this.evaluateMove(move, table) + (this.rng() - 0.5) * 3
     }))
 
     const best = Math.max(...scored.map(item => item.score))
