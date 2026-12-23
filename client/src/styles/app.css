@@ -94,7 +94,7 @@
   }
   .switch::before {
     content: '';
-    @apply absolute top-[0.1875rem] left-[0.1875rem] h-[1.125rem] w-[1.125rem] rounded-full bg-white shadow;
+    @apply absolute top-0.75 left-0.75 h-4.5 w-4.5 rounded-full bg-white shadow;
     transition: translate 0.2s var(--ease-move), width 0.15s var(--ease-move);
   }
   .switch:checked { @apply bg-emerald-700; }
