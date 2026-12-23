@@ -74,9 +74,9 @@ server/           Socket server. Node only.
   RoomManager.js    Creates, finds and removes rooms; cleanup timers
   bots/             Bot players
     Bot.js            Base class: a Player that lists its legal moves
-    EasyBot.js        Random legal move
-    NormalBot.js      Scores captures (diamonds, sete belo, primeira, escova)
-    HardBot.js        Normal, minus what it leaves for the next player
+    EasyBot.js        Simple single-card-pair captures; occasionally misses them and discards
+    NormalBot.js      Greedy scorer with discard protection, flashy escova bonus and small noise
+    HardBot.js        Stricter scoring plus value-weighted threat and escova-risk lookahead
     createBot.js      Difficulty name to class
   StallClock.js     Countdown for a seat holding a public game up. Pausable, with a capped pause budget
 
@@ -205,7 +205,7 @@ In this order, one at a time:
 3. **Seat chips overlap the table edge.** The side seats are wider than their column by about 10px.
 4. **Bot pacing.** Bots play all their turns at once, so players cannot follow them. Move bot turns to a scheduler with a delay. This also removes the pause after a declined vote, where bots only resume once the notice is dismissed.
 5. **The next round waits for the round dialog.** The next round starts at once, so players who close the dialog first can act before the others. Start it when every human has closed the dialog.
-6. **Bot discards.** Normal and Hard discard a random card, so they give away the sete belo about half the time when they hold it with a low card. Add a discard penalty by card value.
+6. **Bot discards.** Done: Normal and Hard now penalize discarding the sete belo, diamonds and high primeira cards (see DECISIONS.md#bots-are-seats-that-play-on-the-server).
 
 ## Known limits
 

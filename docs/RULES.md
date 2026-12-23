@@ -99,9 +99,9 @@ Team points are split among the players of the team, so the players add up to th
 - A bot is never offline: it never stalls a game, it is not asked to vote to end a game, and a game waits for no bot. While a vote to end the game is open, bots do not play.
 - After a game, bots repeat the last human rematch vote, so a partner swap still needs every human to agree.
 - Games with bots are recorded in the history like any other game. Bots appear as guests with no account.
-- **Easy** plays a random legal move, a discard included, so it often ignores a capture.
-- **Normal** always takes the best capture it has and only discards when it cannot capture. It scores a capture by card count, diamonds, the sete belo, the primeira and an escova (weights in DECISIONS.md). A discard is a random card.
-- **Hard** plays like normal, then subtracts a penalty for what the table lets the next player capture after its move. It does not weigh which card it discards.
+- **Easy** only spots simple two-card captures (one card from the table) and still overlooks them 35% of the time, discarding instead.
+- **Normal** plays greedily with a little randomness so it feels more human. It chases big piles, diamonds, the sete belo, the primeira and flashy escovas, and avoids discarding the sete belo, diamonds and high primeira cards when it can (weights and noise in DECISIONS.md).
+- **Hard** uses stricter weights, protects key cards even more carefully on discards, and penalizes moves that leave a single-card escova risk or valuable cards exposed to the next player.
 
 ## Disconnects
 

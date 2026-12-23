@@ -154,7 +154,11 @@ The strategy is the class: `EasyBot`, `NormalBot` and `HardBot` implement `choos
 
 Bots play on the server, never in a browser: the server is the authority and a client would have to be trusted with the bot's hand. `playBotTurns` in `server/index.js` runs after every event that can pass the turn to a bot, and stops while a vote to end the game is open.
 
-Normal scores a capture as: 0.5 per card, plus 5 per diamond, plus 0.1 times the primeira value of each card, plus 8 for an escova, plus 100 when it takes the sete belo. A discard scores 0. Hard subtracts 2 times the number of card values that could capture from the table left after its move.
+Easy only looks at single-card-pair captures (`tableCardIds.length === 1`) and skips them 35% of the time in favor of a random discard (falling back to any legal move if no discard exists).
+
+Normal scores a discard as `-0.15` times its primeira value, minus 6 for diamonds and minus 40 for the sete belo. It scores a capture as `0.7` per card, plus 5 per diamond, plus `0.1` times the primeira value of each card, plus 18 for an escova, plus 100 when it takes the sete belo, then adds uniform noise in `[-1.5, +1.5]` so it feels a bit playful and less robotic.
+
+Hard overrides both methods with stricter weights: discards are `-0.25` times primeira value, minus 10 for diamonds and minus 100 for the sete belo; captures are `0.8` per card, plus 6 per diamond, plus `0.15` times primeira value, plus 22 for an escova, plus 100 for the sete belo. It then subtracts `tableThreat(remaining)`: a `+16` penalty when the remaining table sum is 5..14 (single-card escova risk), plus `+14` if the sete belo is left in that table, plus `0.35` times the best subset value (`0.5` per card, `18` for sete belo, `2.5` for diamonds, `0.05` times primeira value) exposed to each possible opponent card value from 1 to 10.
 
 ## Tests
 
