@@ -240,8 +240,16 @@ export default class Room {
     this.removePlayer(botSeatId)
   }
 
-  _assertCreator (seatId) {
-    if (seatId !== this.creatorSeatId) throw new Error('Only the room creator can manage bots')
+  // Lobby: only the room creator can change visibility.
+  setVisibility (creatorSeatId, visibility) {
+    this._assertLobby()
+    this._assertCreator(creatorSeatId, 'change room visibility')
+    if (!Room._isValidVisibility(visibility)) throw new Error(`Visibility must be ${VISIBILITIES.join(' or ')}`)
+    this.visibility = visibility
+  }
+
+  _assertCreator (seatId, action = 'manage bots') {
+    if (seatId !== this.creatorSeatId) throw new Error(`Only the room creator can ${action}`)
   }
 
   _startIfReady () {

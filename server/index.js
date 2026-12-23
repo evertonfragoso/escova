@@ -26,7 +26,8 @@ import {
   resumeAccountSchema,
   swapSchema,
   swapReplySchema,
-  teamSchema
+  teamSchema,
+  visibilitySchema
 } from '../shared/protocol.js'
 
 // See docs/DECISIONS.md#public-rooms-are-pushed-through-a-lobby-channel
@@ -186,6 +187,13 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
     socket.on(EVENTS.ROOM_TEAM, handler(teamSchema, ({ team }) => {
       const { room, seatId } = session(socket)
       room.chooseTeam(seatId, team)
+      broadcastState(room)
+    }))
+
+    socket.on(EVENTS.ROOM_VISIBILITY, handler(visibilitySchema, ({ visibility }) => {
+      const { room, seatId } = session(socket)
+      room.setVisibility(seatId, visibility)
+      rooms.refresh(room)
       broadcastState(room)
     }))
 

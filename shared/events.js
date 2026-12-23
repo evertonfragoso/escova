@@ -26,6 +26,7 @@ export const EVENTS = Object.freeze({
   ROOM_SWAP_CANCEL: 'room:swap-cancel',
   ROOM_SWAP_REPLY: 'room:swap-reply',
   ROOM_TEAM: 'room:team',
+  ROOM_VISIBILITY: 'room:visibility',
   ROOMS_PUBLIC: 'rooms:public',
   ROUND_OVER: 'round:over'
 })

@@ -64,6 +64,12 @@
     copied = true
     setTimeout(() => (copied = false), 1500)
   }
+
+  async function toggleVisibility () {
+    const next = view.visibility === VISIBILITY.PUBLIC ? VISIBILITY.PRIVATE : VISIBILITY.PUBLIC
+    const res = await request(EVENTS.ROOM_VISIBILITY, { visibility: next })
+    error = res.ok ? '' : res.error
+  }
 </script>
 
 {#if $notice}
@@ -83,6 +89,11 @@
           </span>
           {view.players.length} de {view.capacity} · meta {view.targetScore} pontos ·
           {view.visibility === VISIBILITY.PUBLIC ? 'pública' : 'privada'}
+          {#if view.isCreator}
+            <button type="button" class="btn ml-1 py-1 text-xs" onclick={toggleVisibility}>
+              Tornar {view.visibility === VISIBILITY.PUBLIC ? 'privada' : 'pública'}
+            </button>
+          {/if}
         </p>
       </div>
       <div class="flex items-center gap-3 rounded-2xl bg-emerald-950 py-2 pr-2 pl-4 text-sm text-white/70 ring-1 ring-gold/50">
