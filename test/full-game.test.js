@@ -152,7 +152,12 @@ describe('full game through Room (seats, tokens, server-side rules)', () => {
         const seat = round.currentPlayer
         const [cardId, ids] = findMove(round)
         const summary = room.play(seat.id, cardId, ids)
-        if (summary) roundSummaries.push(summary)
+        if (summary) {
+          roundSummaries.push(summary)
+          if (!room.game.isOver) {
+            for (const player of room.players) room.setRoundReady(player.id)
+          }
+        }
       }
 
       assert.ok(roundSummaries.length >= 1)

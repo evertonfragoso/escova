@@ -46,6 +46,7 @@ export function request (event, payload) {
 
 export function dismissRoundSummary () {
   roundSummary.set(null)
+  request(EVENTS.ROUND_READY, {})
 }
 
 // See docs/RULES.md#after-the-game

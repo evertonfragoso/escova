@@ -33,7 +33,10 @@ function finishGame (room) {
     if (++guard > 20000) throw new Error('did not finish')
     const round = room.game.round
     const [cardId, ids] = findMove(round)
-    room.play(round.currentPlayer.id, cardId, ids)
+    const summary = room.play(round.currentPlayer.id, cardId, ids)
+    if (summary && !room.game.isOver) {
+      for (const player of room.players) room.setRoundReady(player.id)
+    }
   }
 }
 

@@ -58,16 +58,26 @@ describe('Room', () => {
     assert.throws(() => room.play('p1', 'K-clubs'), /not started/)
   })
 
-  test('each new round starts with the next seat after a round ends', () => {
+  test('each new round starts with the next seat after all players dismiss the round dialog', () => {
     const room = new Room('r', 2, { rng: seeded(7) })
     room.join('A', 's1')
     room.join('B', 's2')
     startRoom(room)
     const first = room.game.round
-    while (room.game.round === first) {
+    while (!first.isOver) {
       const p = room.game.round.currentPlayer
       room.play(p.id, p.hand[0].id, [])
     }
+
+    assert.equal(room.stateFor('p1').waitingNextRound, true)
+    assert.equal(room.game.round, first)
+
+    room.setRoundReady('p1')
+    assert.equal(room.stateFor('p1').waitingNextRound, true)
+    assert.equal(room.game.round, first)
+
+    room.setRoundReady('p2')
+    assert.equal(room.stateFor('p1').waitingNextRound, false)
     assert.equal(room.game.round.currentPlayer.id, 'p2')
     assert.equal(room.game.round.isOver, false)
   })

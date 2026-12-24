@@ -28,5 +28,6 @@ export const EVENTS = Object.freeze({
   ROOM_TEAM: 'room:team',
   ROOM_VISIBILITY: 'room:visibility',
   ROOMS_PUBLIC: 'rooms:public',
-  ROUND_OVER: 'round:over'
+  ROUND_OVER: 'round:over',
+  ROUND_READY: 'round:ready',
 })

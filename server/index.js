@@ -72,6 +72,7 @@ export function createServer ({
       rooms.rooms.has(room.id) &&
       room.started &&
       !room.game.isOver &&
+      !room.roundReady &&
       room.abandonPoll?.status !== 'pending' &&
       room.seatOnTurn?.isBot
     )
@@ -295,6 +296,15 @@ export function createServer ({
       rooms.watch(room)
       broadcastState(room)
       if (summary) io.to(room.id).emit(EVENTS.ROUND_OVER, summary)
+      playBotTurns(room)
+      return {}
+    }))
+
+    socket.on(EVENTS.ROUND_READY, handler(null, () => {
+      const { room, seatId } = session(socket)
+      room.setRoundReady(seatId)
+      rooms.watch(room)
+      broadcastState(room)
       playBotTurns(room)
       return {}
     }))

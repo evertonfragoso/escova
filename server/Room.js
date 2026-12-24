@@ -36,6 +36,7 @@ export default class Room {
     this.creatorSeatId = null
     this.game = null
     this.nextSeat = 1
+    this.roundReady = null
     this.accountIds = new Map() // seat id -> account id, for seats held by a signed-in player
     this.ready = new Set() // seat ids that checked "ready" in the lobby. See docs/DECISIONS.md#team-choice-and-ready-flags-live-in-room
     this.swaps = new Map() // requester seat id -> { to, status: 'pending' | 'declined' }
@@ -476,17 +477,41 @@ export default class Room {
     this.ready.clear()
     this.swaps.clear()
     this.abandonPoll = null
+    this.roundReady = null
     this.game = new Game(this.players, { rng: this.rng, targetScore: this.targetScore })
     this.game.startRound()
   }
 
   play (seatId, cardId, tableCardIds = []) {
     if (!this.started) throw new Error('Game has not started')
+    if (this.roundReady) throw new Error('Waiting for players to continue')
     // The engine enforces turn order, so nobody can play for a disconnected seat. See docs/RULES.md#disconnects
     const summary = this.game.play(seatId, cardId, tableCardIds)
-    // See docs/RULES.md#turns-and-rounds
-    if (summary && !this.game.isOver) this.game.startRound()
+    // Wait for every connected human to close the round-over dialog before dealing the next round.
+    if (summary && !this.game.isOver) {
+      this.roundReady = new Set()
+      for (const p of this.players) {
+        if (p.isBot) this.roundReady.add(p.id)
+      }
+      this._startNextRoundIfReady()
+    }
     return summary
+  }
+
+  setRoundReady (seatId) {
+    if (!this.started || !this.roundReady) return false
+    this._seated(seatId)
+    this.roundReady.add(seatId)
+    return this._startNextRoundIfReady()
+  }
+
+  _startNextRoundIfReady () {
+    if (!this.roundReady) return false
+    const allReady = this.players.every(p => p.isBot || !this.isConnected(p.id) || this.roundReady.has(p.id))
+    if (!allReady) return false
+    this.roundReady = null
+    this.game.startRound()
+    return true
   }
 
   // See docs/DECISIONS.md#each-seat-gets-its-own-view
@@ -517,6 +542,7 @@ export default class Room {
       round: this.game.round.viewFor(seatId),
       scores: this.game.scores,
       stall,
+      waitingNextRound: Boolean(this.roundReady),
       winner: this.game.winner
     }
   }
