@@ -55,7 +55,7 @@
           <li class="flex flex-wrap items-center gap-2">
             <span class="font-medium">{p.name}{p.id === view.you ? ' (Você)' : ''}</span>
             {#if p.ready}
-            <!-- <span class="muted inline-flex items-center rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-sm font-medium">
+              <!-- <span class="muted inline-flex items-center rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-sm font-medium">
               pronto! -->
               <!-- TODO: Decide which to use: text above or icon bellow -->
               <span class="muted text-emerald-800">
@@ -79,7 +79,7 @@
               </div>
             {/if}
             {#if p.isBot}
-            <div class="ml-auto">
+              <div class="ml-auto">
                 <span class="muted">Bot · {p.difficulty}</span>
                 {#if isCreator}
                   <button type="button" class="btn" onclick={() => removeBot(p.id)}>Remover bot</button>
@@ -106,7 +106,7 @@
               {:else if me.team !== team && i === 0}
                 <button type="button" class="btn" onclick={() => send(EVENTS.ROOM_TEAM, { team })}>Entrar na equipe</button>
               {/if}
-              </div>
+            </div>
           </li>
         {/each}
       </ul>
