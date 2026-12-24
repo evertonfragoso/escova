@@ -80,9 +80,9 @@
             {/if}
             {#if p.isBot}
               <div class="ml-auto">
-                <span class="muted">Bot · {p.difficulty}</span>
+                <span class="muted">Bot · {DIFFICULTY_LABELS[p.difficulty]}</span>
                 {#if isCreator}
-                  <button type="button" class="btn" onclick={() => removeBot(p.id)}>Remover bot</button>
+                  <button type="button" class="btn btn-sm" onclick={() => removeBot(p.id)}>Remover bot</button>
                 {/if}
               </div>
             {/if}
@@ -97,12 +97,13 @@
                   <Select
                     label="Dificuldade"
                     srOnlyLabel
+                    small
                     options={difficultyOptions}
                     value={difficultyFor(team, i)}
                     onchange={level => setDifficulty(team, i, level)}
                   />
                 </div>
-                <button type="button" class="btn" onclick={() => addBot(team, i)}>Adicionar bot</button>
+                <button type="button" class="btn btn-sm" onclick={() => addBot(team, i)}>Adicionar bot</button>
               {:else if me.team !== team && i === 0}
                 <button type="button" class="btn" onclick={() => send(EVENTS.ROOM_TEAM, { team })}>Entrar na equipe</button>
               {/if}

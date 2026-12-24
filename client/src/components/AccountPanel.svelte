@@ -48,8 +48,8 @@
   </div>
 {:else}
   <form class="flex flex-col gap-3" onsubmit={e => { e.preventDefault(); submit(login) }}>
-    <TextField label="Usuário" type="text" autocomplete="username" maxlength={USERNAME_MAX} bind:value={username} />
-    <TextField label="Senha" type="password" autocomplete="current-password" maxlength={PASSWORD_MAX} bind:value={password} />
+    <TextField id="username" label="Usuário" type="text" autocomplete="username" maxlength={USERNAME_MAX} bind:value={username} />
+    <TextField id="password" label="Senha" type="password" autocomplete="current-password" maxlength={PASSWORD_MAX} bind:value={password} />
     <button type="submit" class="btn w-full" disabled={!name || !password}>Fazer login</button>
     <button type="button" class="btn btn-primary w-full" disabled={!canRegister} onclick={() => submit(register)}>Criar conta</button>
     <p class="muted">

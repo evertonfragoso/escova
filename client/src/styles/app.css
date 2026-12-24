@@ -61,6 +61,7 @@
   }
   h2 { @apply text-xl font-bold; }
   h3 { @apply text-base font-semibold; }
+  button { @apply cursor-pointer; }
 }
 
 @layer components {
@@ -80,6 +81,7 @@
   }
   .btn-primary { @apply bg-emerald-700 hover:bg-emerald-600; }
   .btn-danger { @apply bg-rose-700 hover:bg-rose-600; }
+  .btn-sm { @apply text-xs px-2.5 py-1 }
   .muted { @apply text-sm text-stone-500; }
   .error { @apply min-h-5 text-sm text-rose-700; }
 

@@ -1,7 +1,7 @@
 <script>
   // A listbox dropdown (the "select-only combobox" pattern): the native <select> cannot be styled or animated.
   // Opens in 250 ms from scale 0.95 and closes faster, rows stagger in. See docs/DECISIONS.md#motion-follows-a-fixed-rulebook
-  let { label, options, value, onchange, srOnlyLabel } = $props()
+  let { label, options, value, onchange, srOnlyLabel, small } = $props()
 
   const id = $props.id()
 
@@ -67,8 +67,9 @@
     aria-activedescendant={open ? `${id}-${active}` : undefined}
     onclick={() => (open ? (open = false) : show())}
     onkeydown={keydown}
-    class="group flex w-full items-center justify-between gap-3 rounded-xl border border-stone-300 bg-white px-3 py-2
-      text-left text-base shadow-xs transition hover:border-stone-400 aria-expanded:border-emerald-600
+    class="group flex w-full items-center justify-between gap-3 rounded-xl border border-stone-300 bg-white
+      {small ? 'px-2 py-0.5 text-sm' : 'px-3 py-2 text-base'}
+      text-left shadow-xs transition hover:border-stone-400 aria-expanded:border-emerald-600
       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
   >
     <span id="{id}-value">{selected?.label}</span>

@@ -118,7 +118,7 @@
       <p>Jogando como <span class="font-semibold">{$account.username}</span></p>
     {:else}
       <div class="w-full sm:max-w-xs">
-        <TextField label="Seu nome" type="text" placeholder="Seu nome" maxlength="20" autocomplete="nickname" bind:value={name} />
+        <TextField id="nickname" label="Seu nome" type="text" placeholder="Seu nome" maxlength="20" autocomplete="nickname" bind:value={name} />
       </div>
       <p class="muted max-w-sm">Entre numa conta pelo menu para guardar seu histórico.</p>
     {/if}
@@ -147,7 +147,15 @@
       </fieldset>
 
       <div class="text-white/80">
-        <TextField label="Pontos para vencer ({MIN_TARGET_SCORE} a {MAX_TARGET_SCORE})" type="number" step="1" min={MIN_TARGET_SCORE} max={MAX_TARGET_SCORE} bind:value={goal} />
+        <TextField
+          id="target-goal"
+          label="Pontos para vencer ({MIN_TARGET_SCORE} a {MAX_TARGET_SCORE})"
+          type="number"
+          step="1"
+          min={MIN_TARGET_SCORE}
+          max={MAX_TARGET_SCORE}
+          bind:value={goal}
+        />
       </div>
 
       <div class="grid grid-cols-2 gap-3">
@@ -164,7 +172,7 @@
             <span class="flex gap-1.5" aria-hidden="true">
               {#each Array(n) as _, i (i)}<span class="size-3 rounded-full bg-emerald-700"></span>{/each}
             </span>
-            Nova sala ({n} jogadores)
+            Nova sala <br /> ({n} jogadores)
           </button>
         {/each}
       </div>
@@ -175,7 +183,7 @@
         <h2 id="join-title" class="font-display">Entrar com código</h2>
         <form class="flex items-end gap-3" onsubmit={submit}>
           <div class="min-w-0 grow">
-            <TextField label="Código da sala" type="text" placeholder="Código da sala" bind:value={code} />
+            <TextField id="room-code" label="Código da sala" type="text" placeholder="Código da sala" bind:value={code} />
           </div>
           <button type="submit" class="btn" disabled={!playerName || !code.trim()}>Entrar</button>
         </form>
