@@ -90,7 +90,7 @@
           {view.players.length} de {view.capacity} · meta {view.targetScore} pontos ·
           {view.visibility === VISIBILITY.PUBLIC ? 'pública' : 'privada'}
           {#if view.isCreator}
-            <button type="button" class="btn ml-1 py-1 text-xs" onclick={toggleVisibility}>
+            <button type="button" class="btn ml-1 px-2.5 py-1 text-xs" onclick={toggleVisibility}>
               Tornar {view.visibility === VISIBILITY.PUBLIC ? 'privada' : 'pública'}
             </button>
           {/if}

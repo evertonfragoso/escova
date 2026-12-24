@@ -54,44 +54,59 @@
         {#each members(team) as p (p.id)}
           <li class="flex flex-wrap items-center gap-2">
             <span class="font-medium">{p.name}{p.id === view.you ? ' (Você)' : ''}</span>
-            {#if p.isBot}
-              <span class="muted">Bot · {p.difficulty}</span>
-              {#if isCreator}
-                <button type="button" class="btn" onclick={() => removeBot(p.id)}>Remover bot</button>
-              {/if}
+            {#if p.ready}
+            <!-- <span class="muted inline-flex items-center rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-sm font-medium">
+              pronto! -->
+              <!-- TODO: Decide which to use: text above or icon bellow -->
+              <span class="muted text-emerald-800">
+                <svg class="size-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7.5 12.5l3 3L16.5 8.5"></path>
+                </svg>
+              </span>
             {/if}
-            {#if p.ready}<span class="muted">pronto</span>{/if}
             {#if !p.isBot && p.team !== me.team}
-              {#if outgoing?.to === p.id && outgoing.status === 'pending'}
-                <span class="muted">aguardando resposta</span>
-                <button type="button" class="btn" onclick={() => send(EVENTS.ROOM_SWAP_CANCEL, {})}>Cancelar</button>
-              {:else if outgoing?.to === p.id}
-                <span role="status" class="text-sm text-rose-700">{p.name} recusou a troca</span>
-                <button type="button" class="btn" onclick={() => send(EVENTS.ROOM_SWAP_CANCEL, {})}>OK</button>
-              {:else}
-                <button type="button" class="btn" onclick={() => send(EVENTS.ROOM_SWAP, { seatId: p.id })}>Pedir troca</button>
-              {/if}
+              <div class="ml-auto">
+                {#if outgoing?.to === p.id && outgoing.status === 'pending'}
+                  <span class="muted">aguardando resposta</span>
+                  <button type="button" class="btn" onclick={() => send(EVENTS.ROOM_SWAP_CANCEL, {})}>Cancelar</button>
+                {:else if outgoing?.to === p.id}
+                  <span role="status" class="text-sm text-rose-700">{p.name} recusou a troca</span>
+                  <button type="button" class="btn" onclick={() => send(EVENTS.ROOM_SWAP_CANCEL, {})}>OK</button>
+                {:else}
+                  <button type="button" class="btn" onclick={() => send(EVENTS.ROOM_SWAP, { seatId: p.id })}>Pedir troca</button>
+                {/if}
+              </div>
+            {/if}
+            {#if p.isBot}
+            <div class="ml-auto">
+                <span class="muted">Bot · {p.difficulty}</span>
+                {#if isCreator}
+                  <button type="button" class="btn" onclick={() => removeBot(p.id)}>Remover bot</button>
+                {/if}
+              </div>
             {/if}
           </li>
         {/each}
         {#each Array(slots - members(team).length) as _, i (i)}
           <li class="muted flex flex-wrap items-center gap-2">
             Vaga livre
-            {#if isCreator}
-              <label class="sr-only" for="bot-difficulty-{team}-{i}">Dificuldade do bot</label>
-              <div class="w-32 text-stone-900">
-                <Select
-                  label="Dificuldade"
-                  srOnlyLabel
-                  options={difficultyOptions}
-                  value={difficultyFor(team, i)}
-                  onchange={level => setDifficulty(team, i, level)}
-                />
+            <div class="ml-auto flex items-center gap-2">
+              {#if isCreator}
+                <div class="w-32 text-stone-900">
+                  <Select
+                    label="Dificuldade"
+                    srOnlyLabel
+                    options={difficultyOptions}
+                    value={difficultyFor(team, i)}
+                    onchange={level => setDifficulty(team, i, level)}
+                  />
+                </div>
+                <button type="button" class="btn" onclick={() => addBot(team, i)}>Adicionar bot</button>
+              {:else if me.team !== team && i === 0}
+                <button type="button" class="btn" onclick={() => send(EVENTS.ROOM_TEAM, { team })}>Entrar na equipe</button>
+              {/if}
               </div>
-              <button type="button" class="btn" onclick={() => addBot(team, i)}>Adicionar bot</button>
-            {:else if me.team !== team && i === 0}
-              <button type="button" class="btn" onclick={() => send(EVENTS.ROOM_TEAM, { team })}>Entrar na equipe</button>
-            {/if}
           </li>
         {/each}
       </ul>
