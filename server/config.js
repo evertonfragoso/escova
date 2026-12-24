@@ -12,4 +12,6 @@ export const config = Object.freeze({
   turnPauseMaxMs: Number(env.TURN_PAUSE_MAX_MS) || 5 * 60 * 1000,
   // A room that was created but never joined is removed after this long. See docs/DECISIONS.md#room-cleanup
   unjoinedRoomMs: Number(env.UNJOINED_ROOM_MS) || 60 * 1000,
+  // Delay between bot turns so players can follow along.
+  botDelayMs: Number(env.BOT_DELAY_MS) || 1000,
 })

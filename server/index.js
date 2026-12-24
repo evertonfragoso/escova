@@ -47,39 +47,75 @@ function handler (schema, fn) {
   }
 }
 
-export function createServer ({ rooms = new RoomManager(), accounts = new Accounts() } = {}) {
+export function createServer ({
+  rooms = new RoomManager(),
+  accounts = new Accounts(),
+  botDelayMs = config.botDelayMs
+} = {}) {
   const app = express()
   // Serves the Svelte build. Run `npm run build` first (npm start does it for you).
   const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'client', 'dist')
   app.use(express.static(dist))
   const server = http.createServer(app)
   const io = new Server(server)
+  const botTimers = new Map()
+
+  function cancelBotTurn (roomId) {
+    const timer = botTimers.get(roomId)
+    if (!timer) return
+    clearTimeout(timer)
+    botTimers.delete(roomId)
+  }
+
+  function canBotPlay (room) {
+    return (
+      rooms.rooms.has(room.id) &&
+      room.started &&
+      !room.game.isOver &&
+      room.abandonPoll?.status !== 'pending' &&
+      room.seatOnTurn?.isBot
+    )
+  }
+
   rooms.onChange = () => io.to(LOBBY).emit(EVENTS.ROOMS_PUBLIC, rooms.listPublic())
   rooms.onStallChange = room => broadcastState(room)
   rooms.onAbandon = (room, dropped, record) => {
+    cancelBotTurn(room.id)
     recordGame(record)
     broadcastState(room)
     io.to(room.id).emit(EVENTS.ROOM_ABANDONED, dropped)
   }
 
   function playBotTurns (room) {
-    while (
-      room.started &&
-      !room.game.isOver &&
-      room.abandonPoll?.status !== 'pending' &&
-      room.seatOnTurn?.isBot
-    ) {
-      const bot = room.seatOnTurn
-      const move = bot.chooseMove(room.game.round.table)
-      const summary = room.play(bot.id, move.cardId, move.tableCardIds)
-
-      if (summary && room.game.isOver) recordGame(room.gameRecord('finished'))
-
-      rooms.watch(room)
-      broadcastState(room)
-
-      if (summary) io.to(room.id).emit(EVENTS.ROUND_OVER, summary)
+    if (!canBotPlay(room)) {
+      cancelBotTurn(room.id)
+      return
     }
+
+    if (botTimers.has(room.id)) return
+
+    const timer = setTimeout(() => {
+      botTimers.delete(room.id)
+      if (!canBotPlay(room)) return
+
+      try {
+        const bot = room.seatOnTurn
+        const move = bot.chooseMove(room.game.round.table)
+        const summary = room.play(bot.id, move.cardId, move.tableCardIds)
+
+        if (summary && room.game.isOver) recordGame(room.gameRecord('finished'))
+        rooms.watch(room)
+        broadcastState(room)
+        if (summary) io.to(room.id).emit(EVENTS.ROUND_OVER, summary)
+      } catch (err) {
+        console.error('Bot turn failed:', err)
+        return
+      }
+
+      playBotTurns(room)
+    }, botDelayMs)
+
+    botTimers.set(room.id, timer)
   }
 
   rooms.restore()
@@ -283,6 +319,7 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
       const { room, seatId } = session(socket)
       rooms.voteAbandon(room, seatId, agree)
       broadcastState(room)
+      playBotTurns(room)
     }))
 
     socket.on(EVENTS.GAME_ABANDON_CANCEL, handler(null, () => {
@@ -342,6 +379,11 @@ export function createServer ({ rooms = new RoomManager(), accounts = new Accoun
       rooms.refresh(room)
       broadcastState(room)
     })
+  })
+
+  server.on('close', () => {
+    for (const timer of botTimers.values()) clearTimeout(timer)
+    botTimers.clear()
   })
 
   return { app, server, io, rooms }
