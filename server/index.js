@@ -1,4 +1,5 @@
 import http from 'node:http'
+import { randomBytes, timingSafeEqual } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
@@ -50,9 +51,71 @@ function handler (schema, fn) {
 export function createServer ({
   rooms = new RoomManager(),
   accounts = new Accounts(),
+  db,
+  dbViewerToken,
   botDelayMs = config.botDelayMs
 } = {}) {
   const app = express()
+
+  if (db && dbViewerToken) {
+    app.get('/_db', (req, res) => {
+      const header = req.get('authorization') || ''
+      const match = /^Basic ([A-Za-z0-9+/=]+)$/.exec(header)
+      let password = ''
+      if (match) {
+        try { password = Buffer.from(match[1], 'base64').toString('utf8').split(':').slice(1).join(':') } catch {}
+      }
+      const supplied = Buffer.from(password)
+      const expected = Buffer.from(dbViewerToken)
+      if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+        res.set('WWW-Authenticate', 'Basic realm="Escova database", charset="UTF-8"')
+        return res.status(401).set('Cache-Control', 'no-store').send('Authentication required')
+      }
+
+      const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
+      const selected = typeof req.query.table === 'string' ? req.query.table : ''
+      const tables = db.tableNames()
+      const pageSize = 50
+      const requestedPage = Number.parseInt(String(req.query.page ?? '1'), 10)
+      const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
+      const tableLinks = tables.map(name => `<a href="/_db?table=${encodeURIComponent(name)}">${escape(name)}</a>`).join(' · ')
+      const columns = tables.includes(selected) ? db.tableColumns(selected).map(column => column.name) : []
+      const isFiltered = req.query.column !== undefined
+      const totalRows = tables.includes(selected) && !isFiltered ? db.tableRowCount(selected) : 0
+      const totalPages = Math.max(1, Math.ceil(totalRows / pageSize))
+      const currentPage = Math.min(page, totalPages)
+      const rows = !tables.includes(selected)
+        ? []
+        : (isFiltered
+            ? [db.rowByColumn(selected, String(req.query.column), String(req.query.value ?? ''))].filter(Boolean)
+            : db.tableRows(selected, pageSize, (currentPage - 1) * pageSize))
+      const foreignKeys = tables.includes(selected) ? db.foreignKeys(selected) : []
+      const jsonText = value => {
+        let parsed = value
+        if (typeof value === 'string') {
+          try { parsed = JSON.parse(value) } catch {}
+        }
+        return JSON.stringify(parsed, (_, item) => typeof item === 'bigint' ? item.toString() : item, 2) ?? ''
+      }
+      const formatCell = (row, column) => {
+        const value = row[column]
+        const foreignKey = foreignKeys.find(key => key.from === column && value !== null)
+        const contents = escape(jsonText(value))
+        if (!foreignKey) return `<pre>${contents}</pre>`
+        const href = `/_db?table=${encodeURIComponent(foreignKey.table)}&column=${encodeURIComponent(foreignKey.to)}&value=${encodeURIComponent(String(value))}`
+        return `<a class="foreign-key" href="${href}" title="Open ${escape(foreignKey.table)} row">${contents} ↗</a>`
+      }
+      const pageUrl = target => `/_db?table=${encodeURIComponent(selected)}&page=${target}`
+      const pagination = !isFiltered && tables.includes(selected)
+        ? `<nav class="pagination"><span>Page ${currentPage} of ${totalPages} · ${totalRows} rows</span>${currentPage > 1 ? `<a href="${pageUrl(currentPage - 1)}">← Previous</a>` : '<span></span>'}${currentPage < totalPages ? `<a href="${pageUrl(currentPage + 1)}">Next →</a>` : '<span></span>'}</nav>`
+        : ''
+      const table = tables.includes(selected)
+        ? `<h2>${escape(selected)}</h2>${isFiltered ? `<p>${rows.length} matching row</p>` : pagination}<div class="table-wrap"><table><thead><tr>${columns.map(c => `<th>${escape(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr class="${isFiltered ? 'highlight' : ''}">${columns.map(c => `<td>${formatCell(row, c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${isFiltered ? '' : pagination}`
+        : '<p>Select a table to inspect its contents.</p>'
+      res.set('Cache-Control', 'no-store').type('html').send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Escova database</title><style>body{font:15px system-ui;margin:2rem;color:#202820}a{color:#176b43}table{border-collapse:collapse;margin-top:1rem;table-layout:fixed}th,td{border:1px solid #bbb;padding:.5rem;text-align:left;vertical-align:top;max-width:30rem;min-width:8rem}td pre,.foreign-key{display:block;box-sizing:border-box;max-width:100%;max-height:18rem;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;margin:0;font:inherit}.table-wrap{max-width:calc(100vw - 4rem);overflow:auto}.highlight{background:#fff0a8;outline:2px solid #c38a00}.pagination{display:flex;align-items:center;gap:1rem;margin:1rem 0}.pagination span:first-child{margin-right:auto}</style><h1>Escova database</h1><nav>${tableLinks}</nav>${table}`)
+    })
+  }
+
   // Serves the Svelte build. Run `npm run build` first (npm start does it for you).
   const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'client', 'dist')
   app.use(express.static(dist))
@@ -402,9 +465,15 @@ export function createServer ({
 // Start only when run directly, not when imported by tests
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const db = new Database({ file: config.dbFile })
+  const dbViewerToken = randomBytes(32).toString('base64url')
   const { server } = createServer({
+    db,
+    dbViewerToken,
     accounts: new Accounts({ db }),
     rooms: new RoomManager({ store: new RoomStore({ db }) })
   })
-  server.listen(config.port, () => console.log(`listening on :${config.port}`))
+  server.listen(config.port, () => {
+    console.log(`listening on :${config.port}`)
+    console.log(`Database viewer: http://localhost:${config.port}/_db (password: ${dbViewerToken})`)
+  })
 }

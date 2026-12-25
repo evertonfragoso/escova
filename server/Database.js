@@ -65,6 +65,45 @@ export default class Database {
 
   prepare (sql) { return this.#db.prepare(sql) }
 
+  tableNames () {
+    return this.#db.prepare(`
+      SELECT name FROM sqlite_master
+      WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+      ORDER BY name`).all().map(row => row.name)
+  }
+
+  tableRows (name, limit = 50, offset = 0) {
+    if (!this.tableNames().includes(name)) throw new Error('Unknown table')
+    const quoted = `"${name.replaceAll('"', '""')}"`
+    return this.#db.prepare(`SELECT * FROM ${quoted} LIMIT ? OFFSET ?`).all(limit, offset)
+  }
+
+  tableRowCount (name) {
+    if (!this.tableNames().includes(name)) throw new Error('Unknown table')
+    const quoted = `"${name.replaceAll('"', '""')}"`
+    return Number(this.#db.prepare(`SELECT COUNT(*) AS count FROM ${quoted}`).get().count)
+  }
+
+  tableColumns (name) {
+    if (!this.tableNames().includes(name)) throw new Error('Unknown table')
+    const quoted = `"${name.replaceAll('"', '""')}"`
+    return this.#db.prepare(`PRAGMA table_info(${quoted})`).all()
+  }
+
+  foreignKeys (name) {
+    if (!this.tableNames().includes(name)) throw new Error('Unknown table')
+    const quoted = `"${name.replaceAll('"', '""')}"`
+    return this.#db.prepare(`PRAGMA foreign_key_list(${quoted})`).all()
+  }
+
+  rowByColumn (table, column, value) {
+    if (!this.tableNames().includes(table)) throw new Error('Unknown table')
+    if (!this.tableColumns(table).some(item => item.name === column)) throw new Error('Unknown column')
+    const quotedTable = `"${table.replaceAll('"', '""')}"`
+    const quotedColumn = `"${column.replaceAll('"', '""')}"`
+    return this.#db.prepare(`SELECT * FROM ${quotedTable} WHERE ${quotedColumn} = ? LIMIT 1`).get(value)
+  }
+
   transaction (fn) {
     this.#db.exec('BEGIN')
     try {
