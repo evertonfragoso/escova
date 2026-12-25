@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+/* Design tokens. Tailwind turns each one into utilities (text-gold, ease-enter, animate-rise, font-display).
+   Static, so the variables also exist for the few custom rules below.
+   See docs/DECISIONS.md#motion-follows-a-fixed-rulebook */
+@theme static {
+  --color-gold: #d9a441;
+  --font-display: ui-serif, Georgia, 'Times New Roman', serif;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1); /* things entering */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1); /* things leaving */
+  --ease-move: cubic-bezier(0.4, 0, 0.2, 1); /* things moving on screen */
+  --animate-rise: rise 0.28s var(--ease-enter) backwards;
+  --animate-reveal: reveal 0.35s var(--ease-enter) 0.1s backwards;
+  --animate-pulse-ok: pulse-ok 0.3s var(--ease-move);
+}
+
+/* Card sprite: the sheet has 13 columns and 4 rows, scaled to half size */
+:root {
+  --table_background: url('/images/background.jpg');
+
+  --card_w: 112.5px; /* on-screen card width, the same for every deck */
+
+  interpolate-size: allow-keywords; /* lets <details> animate its height */
+
+  /* french (default) */
+  --deck_image: url('/images/cards_sheet.png');
+  --deck_back: url('/images/card_back.png');
+  --deck_cols: 13;
+  --deck_rows: 4;
+  --card_ratio: 225 / 315; /* cell width / cell height */
+  --row_hearts: 0; --row_spades: 1; --row_diamonds: 2; --row_clubs: 3;
+  --col_A: 0; --col_2: 1; --col_3: 2; --col_4: 3; --col_5: 4; --col_6: 5; --col_7: 6;
+  --col_Q: 11; --col_J: 10; --col_K: 12;
+}
+
+/* spanish (1-7, sota, caballo, rey).
+           Values: Q = 8 = sota, J = 9 = caballo, K = 10 = rey. */
+:root[data-deck="spanish"] {
+  --deck_image: url('/images/cards_sheet_spanish.png');
+  --deck_back: url('/images/card_back.png');
+  --deck_cols: 12;
+  --deck_rows: 4;
+  --card_ratio: 2 / 3; /* measure one cell: width / height */
+  --row_hearts: 1; --row_spades: 2; --row_diamonds: 0; --row_clubs: 3; /* copas, espadas, oros, bastos */
+  --col_A: 0; --col_2: 1; --col_3: 2; --col_4: 3; --col_5: 4; --col_6: 5; --col_7: 6;
+  --col_Q: 9; --col_J: 10; --col_K: 11;
+}
+
+@media (max-width: 640px) {
+  :root { --card_w: 72px; }
+}
+
+@keyframes rise { from { opacity: 0; translate: 0 8px; } }
+@keyframes pulse-ok { 40% { scale: 1.18; } }
+@keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+@layer base {
+  body {
+    @apply font-sans text-stone-900 antialiased;
+    background: radial-gradient(1100px 520px at 50% -8%, #f6f1e4 0%, #ece6d6 60%, #e4ddca 100%) fixed;
+  }
+  h2 { @apply text-xl font-bold; }
+  h3 { @apply text-base font-semibold; }
+  button { @apply cursor-pointer; }
+}
+
+@layer components {
+  .title { @apply text-center font-display text-5xl font-black tracking-tight text-emerald-950; }
+  .title::before, .title::after {
+    @apply mx-[.9em] align-middle text-[.35em] text-gold;
+    content: '♦';
+    content: '♦' / '';
+  }
+
+  .panel { @apply rounded-3xl bg-white/85 p-5 shadow-sm ring-1 ring-stone-900/10 backdrop-blur; }
+
+  .btn {
+    @apply inline-flex items-center justify-center rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold uppercase
+    tracking-wide text-white transition hover:bg-stone-700 active:scale-[0.97] focus-visible:outline-2
+    focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary { @apply bg-emerald-700 hover:bg-emerald-600; }
+  .btn-danger { @apply bg-rose-700 hover:bg-rose-600; }
+  .btn-sm { @apply text-xs px-2.5 py-1 }
+  .muted { @apply text-sm text-stone-500; }
+  .error { @apply min-h-5 text-sm text-rose-700; }
+
+  /* Face-down card, used by the deck pile */
+  .card.back { background-image: var(--deck_back); background-size: cover; background-position: center; }
+
+  /* Toggle with a knob that squashes while pressed */
+  .switch {
+    @apply relative h-6 w-11 flex-none cursor-pointer appearance-none rounded-full bg-stone-300 focus-visible:outline-2
+    focus-visible:outline-offset-2 focus-visible:outline-emerald-600;
+    transition: background-color 0.2s var(--ease-move);
+  }
+  .switch::before {
+    content: '';
+    @apply absolute top-0.75 left-0.75 h-4.5 w-4.5 rounded-full bg-white shadow;
+    transition: translate 0.2s var(--ease-move), width 0.15s var(--ease-move);
+  }
+  .switch:checked { @apply bg-emerald-700; }
+  .switch:checked::before { translate: 1.25rem 0; }
+  .switch:active::before { width: 1.5rem; }
+  .switch:checked:active::before { translate: 0.875rem 0; } /* the right edge stays put while the knob stretches */
+
+  /* Disclosures open in 250 ms (browsers without ::details-content just snap) */
+  details::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition: block-size 0.25s var(--ease-move), content-visibility 0.25s allow-discrete;
+  }
+  details[open]::details-content { block-size: auto; }
+
+  /* Card faces. Selectable cards are buttons, so they lose the button look here. */
+  .card {
+    @apply m-1 inline-block rounded-xl;
+    width: var(--card_w);
+    aspect-ratio: var(--card_ratio);
+    background-image: var(--deck_image);
+    background-size: calc(var(--deck_cols) * 100%) calc(var(--deck_rows) * 100%);
+    background-position:
+      calc(var(--col) / (var(--deck_cols) - 1) * 100%)
+      calc(var(--row) / (var(--deck_rows) - 1) * 100%);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 14px -6px rgb(0 0 0 / 0.5);
+    transition: translate 0.15s var(--ease-move), opacity 0.2s var(--ease-move), filter 0.2s var(--ease-move), box-shadow 0.15s var(--ease-move);
+  }
+  button.card {
+    @apply cursor-pointer border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300;
+  }
+  button.card:hover:not(.selected) { translate: 0 -4px; }
+  /* Selection lifts the card first: the wind-up before it flies */
+  .card.selected { translate: 0 -12px; box-shadow: 0 0 0 3px var(--color-gold), 0 14px 22px -8px rgb(0 0 0 / 0.55); }
+  .card:not(button) { @apply cursor-default; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Sprite offsets: row by suit, column by rank */
+.card[data-suit="hearts"] { --row: var(--row_hearts); }
+.card[data-suit="spades"] { --row: var(--row_spades); }
+.card[data-suit="diamonds"] { --row: var(--row_diamonds); }
+.card[data-suit="clubs"] { --row: var(--row_clubs); }
+
+.card[data-display-value="A"] { --col: var(--col_A); }
+.card[data-display-value="2"] { --col: var(--col_2); }
+.card[data-display-value="3"] { --col: var(--col_3); }
+.card[data-display-value="4"] { --col: var(--col_4); }
+.card[data-display-value="5"] { --col: var(--col_5); }
+.card[data-display-value="6"] { --col: var(--col_6); }
+.card[data-display-value="7"] { --col: var(--col_7); }
+.card[data-display-value="Q"] { --col: var(--col_Q); }
+.card[data-display-value="J"] { --col: var(--col_J); }
+.card[data-display-value="K"] { --col: var(--col_K); }
