@@ -133,7 +133,7 @@ The owner's UI/UX rules apply where the case comes up, not everywhere. What was 
 - Every motion is 300 ms or less (Doherty). Exits are 70% of the entrance. Easing is in-out on screen, ease-out entering, ease-in leaving. Nothing bounces.
 - The more a player plays, the shorter the motion (`motionScale` in `lib/view.js`, floor 50%). Reduced-motion turns flights off and CSS animations to near zero.
 - Captured cards fly to the capturer. Each seat keeps a small pile (`Seat.svelte`) with one receiving element per captured card, matched to the table or hand card by card id. Every receiver stays mounted and fully opaque, because the flight measures the node it lands on. The leftover table cards at the end of a round fly to the last capturer the same way. An opponent's played card has no sender, so it drops in at the pile.
-- A card on its way out is `inert`, so a click cannot land on a card that is already leaving.
+- A card on its way out is `inert`, so a click cannot land on a card that is already leaving. Entering cards clear `inert`, since a card id can return before its prior outro ends.
 - One action button (Descartar or Capturar) instead of two (Hick). It is big and sticky under the hand (Fitts).
 - Dialogs open in 250 ms from scale 0.95 and close in 150 ms. Their contents settle after the box (stagger), the title is revealed by a mask, table rows stagger.
 - Success is a single pulse (sum reaching 15, scores, captured counts, badges). The sum icon crossfades with scale and blur.

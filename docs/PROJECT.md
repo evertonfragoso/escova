@@ -200,7 +200,7 @@ Ordered as the owner has asked, unless noted.
 
 In this order, one at a time:
 
-1. **Table cards sometimes unselectable.** Suspected cause: a card on its way out is made `inert` and keeps it when the same card id is dealt again before the exit animation ends. Reproduce first, then fix.
+1. **Table cards sometimes unselectable.** Fixed: card transitions now clear `inert` when a card enters, including when an ID returns before its previous outro ends.
 2. **Bot picker.** Every difficulty select in the lobby shares one value, so changing one changes all. Keep the choice per slot, and use the styled `Select` instead of the native one.
 3. **Seat chips overlap the table edge.** The side seats are wider than their column by about 10px.
 4. **Bot pacing.** Bots play all their turns at once, so players cannot follow them. Move bot turns to a scheduler with a delay. This also removes the pause after a declined vote, where bots only resume once the notice is dismissed.

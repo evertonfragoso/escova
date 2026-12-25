@@ -43,7 +43,8 @@ export class Motion {
     return (node, params) => {
       const start = transition(node, params)
       return () => {
-        if (leaving) node.inert = true // a card on its way out must not be clickable
+        // A card id can return in a later round before its previous outro finishes.
+        node.inert = leaving
         const cfg = start()
         if (!cfg) return cfg
         if (this.reduced()) return { ...cfg, delay: 0, duration: 0 }
