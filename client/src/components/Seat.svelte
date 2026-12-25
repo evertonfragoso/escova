@@ -12,7 +12,7 @@
   style="--i: {index}"
   aria-current={current ? 'step' : undefined}
   class={[
-    'flex min-w-0 animate-rise place-self-center items-center gap-2 rounded-2xl bg-stone-950/60 px-2 py-2 text-sm text-white sm:px-3',
+    'flex min-w-0 max-w-full animate-rise place-self-center items-center gap-2 rounded-2xl bg-stone-950/60 px-2 py-2 text-sm text-white sm:px-3',
     'ring-1 ring-white/15 backdrop-blur [animation-delay:calc(var(--i)*50ms)] transition duration-250 ease-move',
     'opacity-70 aria-[current=step]:-translate-y-0.5 aria-[current=step]:opacity-100 aria-[current=step]:ring-2 aria-[current=step]:ring-gold',
     !info.connected && 'opacity-40!',
@@ -33,13 +33,15 @@
     {#if player.isBot}
       <p class="text-xs text-gold">Bot · {player.difficulty}</p>
     {/if}
-    <p class="flex items-center gap-1.5 text-xs">
+    <p class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
       <span class="inline-flex gap-0.5" role="img" aria-label="{player.handSize} cartas na mão">
         {#each Array(player.handSize) as _, k (k)}
           <i class="block h-4 w-3 rounded-[3px] bg-(image:--deck_back) bg-cover bg-center ring-1 ring-white/30"></i>
         {/each}
       </span>
-      {#key player.capturedCount}<span class="inline-block animate-pulse-ok">{player.capturedCount}</span>{/key}<span class="hidden sm:inline">capturadas</span>
+      <span class="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap">
+        {#key player.capturedCount}<span class="inline-block animate-pulse-ok">{player.capturedCount}</span>{/key}<span class="hidden sm:inline">capturadas</span>
+      </span>
     </p>
     {#if player.escovas || player.hasSeteBelo}
       <p class="flex flex-wrap gap-1">
