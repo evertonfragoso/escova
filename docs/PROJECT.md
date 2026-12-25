@@ -193,7 +193,7 @@ Ordered as the owner has asked, unless noted.
 5. **Brave run.** Run `test:e2e` with `CHROME_PATH=/usr/bin/brave-browser-stable` and record the result.
 6. **Bot players.** Done (see RULES.md#bots). Follow-ups from the review of 2026-12-23 are in the list below.
 7. **Show selected cards.** Opponents can see player selected table cards before they submit a capture or discard.
-8. **DB viewer.** Add a DB viewer endpoint to see tables contents, with a token authentication: server console shows a password token/hash to be used in browser in order the see DB
+8. **DB viewer.** Done: `/_db` uses a random startup token with browser Basic authentication and shows SQLite table contents (first 200 rows per table).
 9. **Deploy back and front end separately**: Add steps to deploy the frontend to GH pages and also the backend to the chosen service (to be determined)
 
 ## Queued from the review of 2026-12-23
