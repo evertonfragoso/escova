@@ -7,7 +7,6 @@ Read this first when starting a new chat. It says what the project is, what exis
 Escova is the Brazilian card game escopa (escova is the name used in this code). It is played in the browser by 2 or 4 people, online, in rooms. The UI is in Portuguese. The code, comments and docs are in English.
 
 - Repository: `github.com/evertonfragoso/escova`
-- Working branch: `overhaul`. The original `master` is the old code, kept for reference only.
 - Owner: Everton Fragoso. He makes the rule decisions and reviews the changes before pushing.
 
 ## Status
@@ -34,7 +33,7 @@ Available to players today, all reachable from the UI:
 
 Bot players are built (see RULES.md#bots). Not built yet: selected cards visible to opponents, DB viewer, split deploy (open items below).
 
-Verified on 2026-12-23 (branch `overhaul`, commit `76c263c`): `npm run lint` is clean and `npm test` runs 216 tests, of which 211 pass and 5 browser tests are skipped because `CHROME_PATH` was not set. With a Chromium binary, `npm run test:e2e` passes 5 of 5.
+Verified on 2026-12-23 (branch `master`, commit `99a1784`): `npm run lint` is clean and `npm test` runs 216 tests, of which 211 pass and 5 browser tests are skipped because `CHROME_PATH` was not set. With a Chromium binary, `npm run test:e2e` passes 5 of 5.
 
 ## Stack
 
