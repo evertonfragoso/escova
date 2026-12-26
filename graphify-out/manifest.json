@@ -288,9 +288,9 @@
     "semantic_hash": ""
   },
   "docs/PROJECT.md": {
-    "mtime": 1798204305.4483576,
-    "seen": 1798204317.7739444,
-    "ast_hash": "90d8e1b54afbc2600187443d3afadda6",
+    "mtime": 1798264933.894211,
+    "seen": 1798265095.2872224,
+    "ast_hash": "80dab8f8ad5fc9d898b05fe99251444e",
     "semantic_hash": ""
   },
   "docs/RULES.md": {
@@ -537,6 +537,12 @@
     "mtime": 1798159685.4192595,
     "seen": 1798204317.773925,
     "ast_hash": "350d06c0f73361180d2410fcd67053be",
+    "semantic_hash": ""
+  },
+  "AGENTS.md": {
+    "mtime": 1798264966.3974583,
+    "seen": 1798265095.2872074,
+    "ast_hash": "891a1711558d03af5f278f63e893cf95",
     "semantic_hash": ""
   },
   "package-lock.json": {
